@@ -30,6 +30,7 @@ button:hover{background:var(--vert2)}button:focus-visible,input:focus-visible{ou
 #pied{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
 #erreur{color:#ffb3aa;margin-top:10px}#erreur:empty{display:none}
 fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;color:var(--doux);font-size:16px}
+.dit{color:var(--doux);font-size:15px;line-height:1.3;margin-top:5px}.dit:empty{display:none}fieldset button:disabled{cursor:default;opacity:1;color:inherit}fieldset button[aria-pressed=true]:disabled{color:#12281e}
 fieldset div{display:flex;border:1px solid var(--filet);border-radius:6px;overflow:hidden}
 fieldset button{flex:1 1 0;border:0;border-radius:0;padding:6px 4px;font-size:16px}fieldset button+button{border-left:1px solid var(--filet)}
 fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-weight:600}fieldset button:focus-visible{outline-offset:-3px}
@@ -91,10 +92,11 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
     <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
   </section>
   <section data-v="reglages" id="options"></section>
+  <section data-v="regles" id="regles"></section>
   <div class="go"><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="lois" class="lien" type="button">Règles</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
 </main>
 <div id="jeu"><div><div id="marque"><span class="eq"><em>Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="passer" type="button" hidden>Passer</button><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
 <div id="consigne" hidden><div><b id="c-nom"></b><span id="c-points"></span></div><p id="c-but"></p><p id="c-aide"></p></div>
@@ -138,6 +140,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 const CHUTE = { y0: -0.118, slope: 0.28, end: T.L / 2 - 0.085 }; // goulotte : pente vers le centre de la table
 
+const FAIT = { demi: 1, aile: 2, reprise: 4, roulette: 8, gardien: 16, direct: 32 }; // façon dont un joueur a touché la balle, pour les règles
+const TOUR = 6.2; // un tour complet de barre
 class Sim {
   constructor() {
     this.rods = ROD_DEF.map((d, i) => {
@@ -153,9 +157,18 @@ class Sim {
     this.assist = [0.5, 0];      // aide au contrôle par équipe (0 = simulation)
     this.events = [];
     this.acc = 0; this.time = 0;
-    this.touch = { rod: -1, team: -1, t: -9, byTeam: [{ rod: -1, t: -9 }, { rod: -1, t: -9 }] };
+    this.touch = { rod: -1, team: -1, t: -9, byTeam: [{ rod: -1, t: -9, run: 0, bits: 0 }, { rod: -1, t: -9, run: 0, bits: 0 }] }; for (const r of this.rods) r.acc = r.acc0 = 0;
     this.C = []; for (let i = 0; i < 16; i++) this.C.push({});
     this.nc = 0; this.chute = null; this.chuteEnd = 0;
+  }
+  // engagement : personne n'a encore touché la balle
+  fresh() { for (const q of this.touch.byTeam) { q.rod = -1; q.t = -9; q.run = q.bits = 0; } }
+  // retient comment la balle est jouée : qui, d'où elle venait, contrôle ou non
+  note(r, q, p) {
+    if (q.rod !== r.i || p.t > q.t) { const last = q.rod < 0 && p.rod < 0 ? null : this.rods[p.t > q.t ? p.rod : q.rod]; q.run++; q.t0 = this.time; q.back = !last || (r.x - last.x) * (r.team ? -1 : 1) > 0.01; }
+    const F = FAIT, b = this.ball; q.rod = r.i; q.t = this.time; r.acc0 = r.acc;
+    let k = 0; for (let i = 1; i < r.n; i++) if (Math.abs(b.z - r.zs[i] - r.s) < Math.abs(b.z - r.zs[k] - r.s)) k = i;
+    q.bits = (r.n === 1 ? F.gardien : 0) | (r.n === 5 ? F.demi | (q.run === 1 && p.rod < 0 ? F.direct : 0) : 0) | (r.n === 3 ? (k !== 1 ? F.aile : 0) | (q.back && this.time - q.t0 < 0.30 ? F.reprise : 0) : 0) | (Math.abs(r.acc) > TOUR ? F.roulette : 0);
   }
   setBall(x, y, z, vx = 0, vy = 0, vz = 0) {
     this.chute = this.wait = null;
@@ -382,7 +395,7 @@ class Sim {
           if (c.ny < -0.30 && c.rod.held) this.pinned = this.time; // le pied écrase la balle
           const r = c.rod, tc = this.touch;
           tc.rod = r.i; tc.team = r.team; if (r.held || c.vn0 < -0.1) tc.t = this.time;
-          tc.byTeam[r.team].rod = r.i; tc.byTeam[r.team].t = this.time;
+          this.note(r, tc.byTeam[r.team], tc.byTeam[1 - r.team]);
           const a = this.assist[r.team];
           if (a && r.held) { // Aide : la balle suit doucement le pied qui la tient
             const fx = -r.w * c.ry, dvx = b.vx - fx, dvz = b.vz - r.vs;
@@ -409,6 +422,8 @@ class Sim {
     if (this.rec && this.recOn && seen && (this.tick = (this.tick | 0) + 1) % 8 === 0) this.rec.push(this, seen);
     for (const r of this.rods) {
       r.th += r.w * h; r.s += r.vs * h;
+      // rotation cumulée dans le même sens, pour repérer les roulettes, avant comme après la frappe
+      if (r.w * r.acc < 0 && Math.abs(r.w) > 1 || Math.abs(r.w) < 1 && (r.lull = (r.lull || 0) + h) > 0.15) r.acc = r.acc0 = r.lull = 0; else { if (Math.abs(r.w) >= 1) r.lull = 0; r.acc += r.w * h; if (Math.abs(r.acc - r.acc0) > TOUR) { const q = this.touch.byTeam[r.team]; if (q.rod === r.i && this.time - q.t < 1) q.bits |= FAIT.roulette; } }
       if (Math.abs(r.s) > r.travel) {
         const sg = Math.sign(r.s);
         r.s = sg * r.travel;
@@ -420,16 +435,18 @@ class Sim {
 }
 
 /* ============================================================
-   RÈGLES : match en 10, engagement au centre, gamelle, demi.
+   RÈGLES : durée, engagement au centre, gamelle et usages de café.
    ============================================================ */
+// réglages possibles, la première valeur est celle d'origine
+const REGLES = { target: [10, 7, 5, 'balles'], ecart: ['non', 'oui'], demi: ['double', 'simple', 'interdit', 'suspens'], engage: ['oui', 'non'], gamelle: ['moins', 'plus', 'rien'], pissette: ['oui', 'non'], reprise: ['oui', 'non'], roulette: ['oui', 'non'], gardien: ['simple', 'double'] };
 class Match {
   constructor(sim, opt = {}) {
     this.sim = sim;
-    this.opt = Object.assign({ target: 10, demi: 'double', gamelle: 'moins' }, opt);
-    this.score = [0, 0]; this.state = 'idle'; this.t = 0; this.server = 0; this.inGoal = null;
+    this.opt = Object.assign(Object.fromEntries(Object.entries(REGLES).map(([k, v]) => [k, v[0]])), opt);
+    this.score = [0, 0]; this.state = 'idle'; this.t = 0; this.server = 0; this.inGoal = null; this.pend = this.n = 0; // points en suspens, balles jouées
     this.on = () => {}; this.dead = 0; this.stats = { gamelle: 0, demi: 0, dead: 0, out: 0 };
   }
-  start() { this.score = [0, 0]; this.server = Math.random() < 0.5 ? 0 : 1; this.serve(); this.on('start'); }
+  start() { this.score = [0, 0]; this.pend = this.n = 0; this.server = Math.random() < 0.5 ? 0 : 1; this.serve(); this.on('start'); }
   stop() { this.state = 'idle'; this.sim.ball.on = false; this.sim.chute = this.sim.wait = null; }
   // la balle est posée aux pieds du demi centre qui engage, bien visible, puis libérée au signal
   place(team) { const s = this.sim; s.ball.on = false; s.chute = null; s.wait = { x: (team === 0 ? -1 : 1) * 0.030, z: 0, t: 0, team }; }
@@ -440,7 +457,7 @@ class Match {
       if (!this.posed && this.t <= 0.85) { this.posed = true; this.place(this.server); this.on('pose', this.server); }
       if ((this.t -= dt) <= 0) {
         s.setBall((this.server === 0 ? -1 : 1) * 0.030, T.ballR, 0);
-        s.touch.byTeam[0].rod = s.touch.byTeam[1].rod = -1;
+        s.fresh();
         this.state = 'play'; this.on('serve');
       }
       return;
@@ -472,34 +489,43 @@ class Match {
     if (mv > 0.03 || s.touch.team === 0 || this.net) this.ref = { x: b.x, z: b.z, t: s.time };
     if (s.time - this.ref.t > 9 || this.dead > 2.5 && s.time - s.touch.t > 2) { this.stats.dead++; this.on('dead'); this.serve(); }
   }
-  add(team, n) { this.score[team] = clamp(this.score[team] + n, 0, this.opt.target); }
-  isDemi(team) {
-    const s = this.sim, mine = s.touch.byTeam[team], opp = s.touch.byTeam[1 - team];
-    if (mine.rod < 0 || s.rods[mine.rod].n !== 5) return false;
-    return opp.t < mine.t || opp.t - mine.t < 0.5; // déviation adverse tolérée
+  get cap() { const o = this.opt; return o.target === 'balles' ? 99 : o.target + (o.ecart === 'oui' ? 3 : 0); } // l'écart de deux points donne trois points de rallonge
+  add(team, n) { const v = this.score[team]; this.score[team] = Math.max(0, n > 0 ? Math.max(v, Math.min(this.cap, v + n)) : v + n); }
+  // la partie est-elle gagnée ? last : dernier buteur, qui l'emporte à égalité de balles
+  won(last) {
+    const o = this.opt, s = this.score; if (o.target === 'balles') return this.n >= 11 ? (s[0] === s[1] ? last : s[0] > s[1] ? 0 : 1) : -1;
+    for (const t of [last, 1 - last]) if (s[t] >= this.cap || s[t] >= o.target && (o.ecart !== 'oui' || s[t] - s[1 - t] >= 2)) return t;
+    return -1;
   }
+  end(last) { const w = this.won(last); if (w < 0) return false; this.sim.ball.on = false; this.state = 'over'; this.on('over', w); return true; }
+  // comment le but a été marqué : voir FAIT
+  how(team) { const q = this.sim.touch.byTeam[team], opp = this.sim.touch.byTeam[1 - team]; return q.rod < 0 || !(opp.t < q.t || opp.t - q.t < 0.5) ? 0 : q.bits | 0; } // déviation adverse tolérée
   goal(team) {
     this.sim.drop(); this.sim.ball.on = false;
-    const demi = this.isDemi(team);
-    if (this.net && !this.net.claim('but', team, demi)) return; // à deux : l'autre ou l'hôte décide
-    this.score1(team, demi);
+    const how = this.how(team);
+    if (this.net && !this.net.claim('but', team, how)) return; // à deux : l'autre ou l'hôte décide
+    this.score1(team, how);
   }
-  score1(team, demi) {
-    this.server = 1 - team;
-    if (demi) this.stats.demi++;
-    if (demi && this.opt.demi === 'interdit') { this.on('demi-refuse', team); return this.serve(1.5); }
-    const pts = demi && this.opt.demi === 'double' ? 2 : 1;
-    this.add(team, pts);
-    this.on('goal', team, pts, demi);
-    if (this.score[team] >= this.opt.target) { this.state = 'over'; this.on('over', team); }
-    else this.serve(1.5);
+  refus(how) { // rang dans REFUS, ou -1 si le but est bon
+    const o = this.opt, F = FAIT; if (how & F.roulette && o.roulette === 'non') return 0; if (how & F.aile && o.pissette === 'non') return 1; if (how & F.reprise && o.reprise === 'non') return 2;
+    if (how & F.direct && o.engage === 'non') return 3; if (how & F.demi && o.demi === 'interdit') return 4; if (how & F.demi && o.demi === 'suspens') return 5; return -1;
   }
-  gamelle(team) { if (!this.net || this.net.claim('gamelle', team, false)) this.gamelle1(team); }
+  score1(team, how) {
+    this.server = 1 - team; const o = this.opt, F = FAIT, no = this.refus(how);
+    if (how & F.demi) this.stats.demi++;
+    if (no >= 0) { if (no === 5) this.pend = Math.min(2, this.pend + 1); this.on('refuse', team, no, how); return this.serve(1.5); }
+    const pts = 1 + this.pend + (how & F.demi && o.demi === 'double' ? 1 : 0) + (how & F.gardien && o.gardien === 'double' ? 1 : 0);
+    this.pend = 0; this.n++; this.add(team, pts);
+    this.on('goal', team, pts, how);
+    if (!this.end(team)) this.serve(1.5);
+  }
+  gamelle(team) { if (!this.net || this.net.claim('gamelle', team, 0)) this.gamelle1(team); }
   gamelle1(team) {
-    this.stats.gamelle++;
-    if (this.opt.gamelle === 'moins') this.add(1 - team, -1); else this.add(team, 1);
+    const g = this.opt.gamelle; this.stats.gamelle++;
+    if (g === 'moins') this.add(1 - team, -1); else if (g === 'plus') this.add(team, 1);
     this.on('gamelle', team);
-    if (this.score[team] >= this.opt.target) { this.sim.ball.on = false; this.state = 'over'; this.on('over', team); }
+    if (g !== 'rien' && this.end(team)) return;
+    if (g === 'plus') { this.server = 1 - team; this.serve(1.5); } // elle vaut un but : on réengage
   }
 }
 
@@ -528,7 +554,7 @@ class Bot {
     this.setLevel(level);
     this.hist = []; this.hands = [{ rod: null, want: null, t: 0 }, { rod: null, want: null, t: 0 }];
     this.pair = -1; this.t = 0; this.pos = null;
-    this.jz = [0, 0, 0, 0]; this.jt = 0;
+    this.jz = [0, 0, 0, 0]; this.jt = 0; this.law = null; // règles du match, si elles changent sa façon de jouer
   }
   setLevel(l, style = this.style) { this.level = l; this.style = style; const L = LEVELS[l], s = STYLES[style]; this.L = Object.assign({ pass: L.tap * 0.6, feint: 0 }, L, s ? s.on(L) : null); }
   letGo() { for (const h of this.hands) { if (h.rod) this.sim.release(h.rod); h.rod = h.want = null; } this.pair = -1; this.pos = null; }
@@ -661,7 +687,7 @@ class Bot {
     if (P.mode === 'push') { // déplacer la balle sur le côté pour ouvrir l'angle
       const sg = Math.sign(P.zT - b.z) || 1, left = (P.zT - b.z) * P.sg;
       P.pt += dt;
-      if (left < 0.012 || P.pt > 0.9) { P.mode = 'line'; return; }
+      if (left < 0.012 || P.pt > 0.9) { P.mode = 'line'; if (P.mid && Math.abs(b.z) < r.travel) { P.k = 1; P.mid = false; P.zT = null; } return; }
       const side = b.z - P.sg * hz, lean = Math.asin(clamp(bx / 0.070, -0.8, 0.8));
       const beside = (b.z - mz()) * P.sg > 0.022;
       if (!beside) { // d'abord contourner par l'arrière ou l'avant
@@ -671,7 +697,7 @@ class Bot {
       else { P.go = true;
         const v = P.v * dt; r.ts = clamp(r.ts + P.sg * v, -r.travel, r.travel);
         r.tth += clamp(lean * d - r.tth, -9 * dt, 9 * dt);
-        if (b.vz * P.sg > P.v * 0.75) P.mode = 'line';
+        if (b.vz * P.sg > P.v * 0.75 && !P.mid) P.mode = 'line';
       }
       return;
     }
@@ -697,7 +723,15 @@ class Bot {
   plan(r, b) {
     const L = this.L, P = this.pos, i = this.rods.indexOf(r), xf = b.x;
     P.err = (Math.random() + Math.random() - 1) * L.noise * 1.6;
-    P.mode = 'line'; P.zT = null; P.sg = 1; P.soft = i === 2 && Math.random() < L.pass; P.feint = !P.soft && i >= 2 && Math.random() < L.feint ? 0.34 : 0;
+    P.mode = 'line'; P.zT = null; P.sg = 1; P.soft = i === 2 && Math.random() < L.pass;
+    const law = this.law, me = this.sim.touch.byTeam[this.team], opp = this.sim.touch.byTeam[1 - this.team];
+    // but des demis refusé, ou pas encore permis à l'engagement : il cherche ses avants
+    if (law && i === 2 && (law.demi === 'interdit' || law.demi === 'suspens' || law.engage === 'non' && me.run <= 1 && opp.rod < 0)) P.soft = Math.abs(b.z) < 0.25 && Math.random() < 0.85; // contre la bande, il dégage
+    // pissette refusée : la balle doit revenir à l'avant centre
+    if (law && i === 3 && law.pissette === 'non' && this.man(r, b.z).k !== 1) {
+      if (Math.abs(b.z) < r.travel - 0.004) P.k = 1;
+      else { P.zT = Math.sign(b.z) * (r.travel - 0.035); P.sg = Math.sign(P.zT - b.z); P.pt = 0; P.go = false; P.v = 0.34; P.mode = 'push'; P.feint = 0; P.mid = true; return; }
+    } P.feint = !P.soft && i >= 2 && Math.random() < L.feint ? 0.34 : 0;
     if (Math.random() > L.tap) return;
     const zm = r.zs[P.k === undefined ? this.man(r, b.z).k : P.k], att = i === 3;
     let best = null, bc = 1e9;
@@ -1335,8 +1369,8 @@ class Replay {
    Un but est validé par celui qui l'encaisse.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612251301' || 1, KEEP = 180000;
-const PREFIX = 'ludaro-babyfoot-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 58;
+const VERSION = +'202612251819' || 1, KEEP = 180000;
+const PREFIX = 'ludaro-babyfoot-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 59;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
 class Net {
@@ -1406,7 +1440,7 @@ class Net {
           c.send({ k: 'version', v: VERSION }); setTimeout(() => c.close(), 500); this.conn = this.fast = null;
           if (v > VERSION) return this.error(new Error('vieux')); this.note = 'Ton ami avait une version plus ancienne du jeu. Il doit recharger sa page, puis revenir avec le même code.'; return this.set(this.on ? this.status : 'attente');
         }
-        const M = this.match; c.send({ k: 'bonjour', v: VERSION, j: this.jeton, s: M.score, jeu: M.state !== 'idle' && M.state !== 'over' }); this.settled();
+        const M = this.match; c.send({ k: 'bonjour', v: VERSION, j: this.jeton, s: this.on ? M.score : [0, 0], p: M.pend, jeu: this.on && M.state !== 'idle' && M.state !== 'over' }); /* première arrivée : la démo de l’accueil ne compte pas */ this.settled();
       } else { clearTimeout(this.hello); this.hello = setTimeout(() => { if (mine() && !this.on) this.error(new Error('ami')); }, 5000); }
     });
     c.on('data', m => { if (!mine()) return; this.last = performance.now(); if (m && typeof m === 'object') this.greet(m) || (this.on && this.hear(m)); });
@@ -1415,7 +1449,7 @@ class Net {
   greet(m) { // premiers messages, avant la partie
     if (m.k === 'bonjour' && !this.host) {
       clearTimeout(this.hello); if (+m.v !== VERSION) { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
-      this.jeton = String(m.j || ''); this.resume = { s: Array.isArray(m.s) ? m.s : [0, 0], jeu: !!m.jeu }; this.settled(); return true;
+      this.jeton = String(m.j || ''); this.resume = { s: Array.isArray(m.s) ? m.s : [0, 0], p: num(m.p, 0, 2) | 0, jeu: !!m.jeu }; this.settled(); return true;
     }
     if (m.k === 'version') { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
     if (m.k === 'complet') { this.error(new Error('complet')); return true; }
@@ -1446,12 +1480,12 @@ class Net {
       if (this.cut && !this.host) this.link(p.connect(PREFIX + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } }));
     } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
   }
-  save() { try { sessionStorage.setItem('babyfoot-table', JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, s: this.match.score, jeu: !['idle', 'over'].includes(this.match.state), t: Date.now() })); } catch (e) { } }
+  save() { try { sessionStorage.setItem('babyfoot-table', JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, s: this.match.score, n: this.match.n, p: this.match.pend, jeu: !['idle', 'over'].includes(this.match.state), t: Date.now() })); } catch (e) { } }
   forget() { try { sessionStorage.removeItem('babyfoot-table'); } catch (e) { } }
   restore() { // page rechargée ou fermée par le téléphone en pleine partie
     let r; try { r = JSON.parse(sessionStorage.getItem('babyfoot-table') || 'null'); } catch (e) { } this.forget();
     if (!r || r.v !== VERSION || !/^[A-Z]{4}$/.test(r.code) || !(Date.now() - r.t < KEEP)) return false;
-    this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.reset(); this.on = true; this.status = 'connecte'; this.resume = { s: r.s, jeu: r.jeu, garde: true };
+    this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.reset(); this.on = true; this.status = 'connecte'; this.resume = { s: r.s, n: num(r.n, 0, 11), p: num(r.p, 0, 2), jeu: r.jeu, garde: true };
     this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); this.lib().catch(() => { }); this.onEvent('connecte'); this.onEvent('coupe'); return true;
   }
   gone(said) { if (!this.on) return; if (said) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.onEvent('parti'); }
@@ -1462,7 +1496,7 @@ class Net {
     this.code = ''; if (!quiet) this.set('');
   }
   tell(m) { if (this.on && this.conn && this.conn.open) this.conn.send(m); }
-  rules() { this.tell({ k: 'regles', demi: this.match.opt.demi, gamelle: this.match.opt.gamelle }); }
+  rules() { const o = {}; for (const k in REGLES) o[k] = this.match.opt[k]; this.tell({ k: 'regles', o }); }
 
   /* ---------- messages sûrs : règles, score, engagement ---------- */
   setReady(v) { if (v !== this.ready) { this.ready = v; this.tell({ k: 'pret', v }); } }
@@ -1475,19 +1509,19 @@ class Net {
     else if (m.k === 'mic' || m.k === 'rtc' || m.k === 'guide') this.onVoice(m);
     else if (m.k === 'raz') { if (this.host) this.begin(); }
     else if (this.host) {
-      if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { if (m.k === 'but') { if (S.ball.on) S.drop(); S.ball.on = false; } m.k === 'but' ? M.score1(0, !!m.demi) : M.gamelle1(0); }
-    } else if (m.k === 'regles') { if (['double', 'interdit'].includes(m.demi)) M.opt.demi = m.demi; if (['moins', 'plus'].includes(m.gamelle)) M.opt.gamelle = m.gamelle; this.onChange(); }
+      if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { if (m.k === 'but') { if (S.ball.on) S.drop(); S.ball.on = false; } m.k === 'but' ? M.score1(0, num(m.demi, 0, 63) | 0) : M.gamelle1(0); }
+    } else if (m.k === 'regles') { for (const k in REGLES) if (m.o && REGLES[k].includes(m.o[k])) M.opt[k] = m.o[k]; this.onChange(); }
     else if (m.k === 'service') {
-      M.state = 'play'; M.inGoal = null; this.waitFoe = false; this.epoch = num(m.e, 0, 1e9); this.owner = false; this.lost = -9; this.hist.length = 0;
+      M.state = 'play'; M.inGoal = null; S.fresh(); this.waitFoe = false; this.epoch = num(m.e, 0, 1e9); this.owner = false; this.lost = -9; this.hist.length = 0;
       S.setBall(-num(m.x, -0.6, 0.6), 0.06, -num(m.z, -0.3, 0.3), -num(m.vx, -1, 1), 0, -num(m.vz, -1, 1)); M.on('serve');
     } else if (m.k === 'evt') {
-      const t = m.team === 0 ? 1 : 0; M.score = [num(m.s && m.s[1], 0, 10), num(m.s && m.s[0], 0, 10)];
-      if (['start', 'goal', 'gamelle', 'demi-refuse', 'dead', 'out', 'over', 'pose'].includes(m.e)) {
-        if (m.e !== 'gamelle' && m.e !== 'over' && m.e !== 'pose') { if (S.ball.on && (m.e === 'goal' || m.e === 'demi-refuse')) S.drop(); S.ball.on = false; M.state = 'attente'; }
+      const t = m.team === 0 ? 1 : 0; M.score = [num(m.s && m.s[1], 0, 99), num(m.s && m.s[0], 0, 99)]; M.pend = num(m.p, 0, 2) | 0;
+      if (['start', 'goal', 'gamelle', 'refuse', 'dead', 'out', 'over', 'pose'].includes(m.e)) {
+        if (m.e !== 'gamelle' && m.e !== 'over' && m.e !== 'pose') { if (S.ball.on && (m.e === 'goal' || m.e === 'refuse')) S.drop(); S.ball.on = false; M.state = 'attente'; }
         if (m.e === 'over') M.state = 'over';
         if (m.e === 'pose') M.place(t);
-        if (m.e === 'gamelle') { M.inGoal = null; this.waitFoe = false; }
-        M.on(m.e, t, m.pts === 2 ? 2 : 1, !!m.demi);
+        if (m.e === 'gamelle') { M.inGoal = null; this.waitFoe = false; if (M.opt.gamelle === 'plus') { S.ball.on = false; M.state = 'attente'; } }
+        M.on(m.e, t, num(m.pts, 0, 9) | 0, num(m.demi, 0, 63) | 0);
       }
     }
   }
@@ -1496,7 +1530,7 @@ class Net {
   relay(e, team, pts, demi) {
     if (!this.on || !this.host) return;
     if (e === 'serve') { const b = this.sim.ball; this.epoch = Math.max(this.epoch, this.seen) + 10; this.owner = true; this.lost = -9; this.hist.length = 0; this.waitFoe = false; this.tell({ k: 'service', e: this.epoch, x: b.x, z: b.z, vx: b.vx, vz: b.vz }); }
-    else this.tell({ k: 'evt', e, team, pts, demi, s: this.match.score });
+    else this.tell({ k: 'evt', e, team, pts, demi, s: this.match.score, p: this.match.pend });
     if (e === 'goal') this.hold = performance.now() + 9000; // attendre aussi la fin du ralenti de l'autre
   }
   // but ou gamelle vus ici : c'est celui qui encaisse qui tranche. Rend vrai si l'hôte applique tout de suite.
@@ -1513,7 +1547,7 @@ class Net {
     p[0] = ++this.seq; p[1] = now; p[2] = this.rt ? this.rt + (now - this.rAt / 1000) : 0; p[3] = this.epoch; p[4] = this.owner ? 1 : 0; p[5] = b.on ? 1 : 0;
     p[6] = b.x; p[7] = b.y; p[8] = b.z; p[9] = b.vx; p[10] = b.vy; p[11] = b.vz; p[12] = b.wx; p[13] = b.wy; p[14] = b.wz;
     this.mine.forEach((r, i) => { p[15 + i * 2] = r.s; p[16 + i * 2] = r.th; });
-    p[23] = this.mine.findIndex(r => r.i === t.rod); p[24] = this.sim.time - t.t;
+    p[23] = this.mine.findIndex(r => r.i === t.rod); p[24] = this.sim.time - t.t; p[58] = t.bits;
     const h = this.av.head; p[25] = h ? 1 : 0; if (h) for (let i = 0; i < 7; i++) p[26 + i] = h[i];
     this.av.hands.forEach((q, i) => { const o = 33 + i * 9; p[o] = q.k; p[o + 1] = q.rod || 0; for (let j = 0; j < 7; j++) p[o + 2 + j] = q.p ? q.p[j] : 0; });
     try { f.send(p.buffer); } catch (e) { }
@@ -1524,7 +1558,7 @@ class Net {
     const gap = clamp(p[1] - this.rt, 0.006, 0.12); this.gap += (gap - this.gap) * 0.15; this.rt = p[1]; this.rAt = this.last = ms; // cadence d'envoi de l'autre
     if (p[2]) this.ping += (clamp(now - p[2], 0, 2) - this.ping) * 0.1;
     this.foe.forEach((r, i) => { r.from = r.ts; r.fromth = r.tth; r.nets = -num(p[15 + i * 2], -r.travel, r.travel); r.netth = -num(p[16 + i * 2], -50, 50); });
-    const lr = this.foe[p[23]]; if (lr && p[24] < 5) { const q = S.touch.byTeam[1]; q.rod = lr.i; q.t = S.time - p[24]; }
+    const lr = this.foe[p[23]]; if (lr && p[24] < 5) { const q = S.touch.byTeam[1]; q.rod = lr.i; q.t = S.time - p[24]; q.bits = num(p[58], 0, 63) | 0; }
     this.peer3d = p; this.seen = Math.max(this.seen, p[3]);
     // balle
     if (this.match.state !== 'play' || !p[4]) return;
@@ -1736,15 +1770,31 @@ const OPTIONS = [
   { k: 'assist', label: 'Contrôle de balle', v: [[1, 'Assisté'], [0.5, 'Équilibré'], [0, 'Simulation']] },
   { k: 'gain', label: 'Rotation du poignet', v: [[1, '×1'], [1.25, '×1,25'], [1.5, '×1,5'], [2, '×2']] },
   { k: 'hold', label: 'Prise de la poignée', v: [['tenir', 'Maintenir'], ['bascule', 'Un appui']], xr: true },
-  { k: 'demi', label: 'But des demis', v: [['double', 'Compte double'], ['interdit', 'Refusé']] },
-  { k: 'gamelle', label: 'Gamelle', v: [['moins', '−1 à l’adversaire'], ['plus', '+1 pour toi']] },
   { k: 'replay', label: 'Ralenti des buts', v: [[true, 'Oui'], [false, 'Non']] },
   { k: 'ecoute', label: 'Entendre ton ami', v: [[true, 'Oui'], [false, 'Non']], duo: true },
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', demi: 'double', gamelle: 'moins', replay: true, gfx: 'auto', sound: true, ecoute: true };
-try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; } catch (e) { }
+const PERMIS = [['oui', 'Permise'], ['non', 'Refusée']];
+const LOIS = [ // règles du match, avec ce que fait chaque choix
+  { k: 'target', label: 'Match en', v: [[10, '10', 'Le premier à dix gagne.'], [7, '7', 'Le premier à sept gagne.'], [5, '5', 'Le premier à cinq gagne.'], ['balles', '11 balles', 'On joue onze balles. À égalité, le dernier buteur gagne.']] },
+  { k: 'ecart', label: 'Deux points d’écart', v: [['non', 'Non', 'Le premier au compte gagne, même d’un point.'], ['oui', 'Oui', 'Il faut deux points d’avance, avec trois points de rallonge au plus.']] },
+  { k: 'demi', label: 'But des demis', v: [['double', 'Double', 'Il vaut deux points.'], ['simple', 'Simple', 'Il vaut un point.'], ['interdit', 'Refusé', 'Il ne compte pas.'], ['suspens', 'Suspens', 'Il ne compte pas, mais le but suivant vaut deux. Encore un demi, et il vaut trois.']] },
+  { k: 'engage', label: 'Demi à l’engagement', v: [['oui', 'Permis', 'Les demis peuvent tirer dès l’engagement.'], ['non', 'Refusé', 'Un tir des demis dès l’engagement ne compte pas.']] },
+  { k: 'gamelle', label: 'Gamelle', d: 'La balle entre dans le but et ressort.', v: [['moins', '−1 à l’autre', 'L’adversaire perd un point et le jeu continue.'], ['plus', '+1 pour toi', 'Elle vaut un but, et on réengage.'], ['rien', 'Sans effet', 'Rien ne change, le jeu continue.']] },
+  { k: 'pissette', label: 'Pissette', d: 'But marqué par un avant du bord.', v: PERMIS },
+  { k: 'reprise', label: 'Reprise', d: 'But des avants sans contrôle, sur une balle qui vient de derrière eux.', v: PERMIS },
+  { k: 'roulette', label: 'Roulette', d: 'But où la barre fait un tour complet, avant ou après la frappe.', v: PERMIS },
+  { k: 'gardien', label: 'But du gardien', v: [['simple', 'Simple', 'Il vaut un point.'], ['double', 'Double', 'Il vaut deux points.']] },
+];
+const JEUX = { // règles toutes prêtes
+  base: ['De base', {}],
+  cafe: ['Café', { demi: 'suspens', pissette: 'non', reprise: 'non', roulette: 'non' }],
+  compet: ['Compétition', { target: 5, demi: 'simple', gamelle: 'plus', roulette: 'non' }],
+};
+const jeuDe = k => ({ ...Object.fromEntries(Object.entries(REGLES).map(([q, v]) => [q, v[0]])), ...JEUX[k][1] });
+const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', ...jeuDe('base'), replay: true, gfx: 'auto', sound: true, ecoute: true };
+try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of [...OPTIONS, ...LOIS]) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; } catch (e) { }
 
 const $ = id => document.getElementById(id);
 const canvas = $('vue');
@@ -1763,16 +1813,26 @@ const replay = new Replay(scene, table, sim); replay.sfx = k => snd.slow(k);
 const net = new Net(sim, match), voix = new Voice(net), avatar = new Avatar(scene, table);
 const atelier = new Atelier(sim);
 const mine = sim.rods.filter(r => r.team === 0);
+bot.law = match.opt;
 let state = 'accueil', xrOn = false, msg = null, over = null;
 
 /* ---------- réglages ---------- */
 function apply() {
   bot.setLevel(cfg.level, cfg.style); sim.assist[0] = cfg.assist; snd.on = cfg.sound; voix.setHear(cfg.ecoute);
-  if (!net.on || net.host) { match.opt.demi = cfg.demi; match.opt.gamelle = cfg.gamelle; }
+  if (!net.on || net.host) { for (const k in REGLES) { if (!REGLES[k].includes(cfg[k])) cfg[k] = REGLES[k][0]; match.opt[k] = cfg[k]; } }
   try { localStorage.setItem('babyfoot-ar', JSON.stringify(cfg)); } catch (e) { }
 }
-const options = () => OPTIONS.filter(o => (!o.duo || net.on) && (!net.on || o.k !== 'level' && o.k !== 'style' && (net.host || o.k !== 'demi' && o.k !== 'gamelle')));
-function setOpt(k, v) { cfg[k] = v; apply(); if (k === 'gfx') { try { localStorage.removeItem(KEY()); } catch (e) { } startQuality(); } if (net.on && net.host) net.rules(); drawDom(); if (panel.kind === 'menu') drawMenu(); }
+const options = () => OPTIONS.filter(o => (!o.duo || net.on) && (!net.on || o.k !== 'level' && o.k !== 'style'));
+const invite = () => net.on && !net.host; // l'invité lit les règles, l'hôte les fixe
+const loi = k => invite() ? match.opt[k] : cfg[k];
+const jeuActif = () => Object.keys(JEUX).find(k => { const j = jeuDe(k); return LOIS.every(o => loi(o.k) === j[o.k]); });
+function setJeu(k) { if (invite()) return; const j = jeuDe(k); for (const o of LOIS) if (o.k !== 'target') cfg[o.k] = j[o.k]; setOpt('target', j.target); }
+const DUREE = () => { const t = loi('target'); return t === 'balles' ? 'En onze balles.' : `Le premier à ${{ 10: 'dix', 7: 'sept', 5: 'cinq' }[t]}${loi('ecart') === 'oui' ? ', avec deux points d’écart' : ''}.`; };
+function abrege() { // les règles en deux phrases
+  const non = [['pissette', 'pissette'], ['reprise', 'reprise'], ['roulette', 'roulette'], ['engage', 'demi à l’engagement']].filter(q => loi(q[0]) === 'non').map(q => q[1]);
+  return `${DUREE()} Demis ${{ double: 'doubles', simple: 'simples', interdit: 'refusés', suspens: 'en suspens' }[loi('demi')]}, gamelle ${{ moins: 'à −1', plus: 'à +1', rien: 'sans effet' }[loi('gamelle')]}${loi('gardien') === 'double' ? ', but du gardien double' : ''}.${non.length ? ' P' + non.map(q => 'as de ' + q).join(', p') + '.' : ''}`;
+}
+function setOpt(k, v) { if (k in REGLES && invite()) return; cfg[k] = v; apply(); if (k === 'gfx') { try { localStorage.removeItem(KEY()); } catch (e) { } startQuality(); } if (net.on && net.host) net.rules(); drawDom(); if (panel.kind === 'menu') drawMenu(); }
 apply();
 
 /* ---------- messages de match ---------- */
@@ -1790,17 +1850,17 @@ function announce(e, team, pts, demi) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose;
   const gp = V(team === 0 ? T.L / 2 : -T.L / 2, 0, 0);
-  if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But de ' + foe(), demi ? (pts === 2 ? 'demi, compte double' : 'demi') : quip(me), 2.2, c); snd.chute(gp); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
+  if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But de ' + foe(), [demi & FAIT.demi ? 'demi' : demi & FAIT.gardien ? 'du gardien' : '', pts > 1 ? ['', '', 'compte double', 'compte triple', 'compte quadruple'][Math.min(4, pts)] : ''].filter(Boolean).join(', ') || quip(me), 2.2, c); snd.chute(gp); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
     if (cfg.replay && replay.start(team, xrOn, () => { fini(); match.t = Math.min(match.t, 0.86); boardDirty = true; msg = null; $('annonce').classList.remove('on'); if (match.state === 'over') finale(); }))
       replay.onShow = () => say(replay.speed >= 1 ? `Tir à ${Math.round(replay.speed)} km/h` : 'Ralenti', xrOn ? 'A ou X pour passer' : 'touche pour passer', 60, c);
     else { fini(); carnet.attend = { team, shot: sim.touch.byTeam[team].t, t: sim.time }; }
-    if (demi) carnet.demis[team]++; }
+    if (demi & FAIT.demi) carnet.demis[team]++; }
   else if (e === 'start') { carnet.zero(); replay.stop(); cine = false; }
-  else if (e === 'gamelle') { carnet.gam[team]++; say('Gamelle !', match.opt.gamelle === 'moins' ? (me ? '−1 pour ' + foe() : '−1 pour toi') : (me ? '+1 pour toi' : '+1 pour ' + foe()), 2.4, c); pulseAll(0.8, 160); }
-  else if (e === 'demi-refuse') { say('Demi refusé', 'on remet au centre', 2.2, COL.rose); snd.chute(gp); }
+  else if (e === 'gamelle') { carnet.gam[team]++; const rien = match.opt.gamelle === 'rien'; say('Gamelle !', rien ? 'sans effet, on continue' : match.opt.gamelle === 'moins' ? (me ? '−1 pour ' + foe() : '−1 pour toi') : (me ? '+1 pour toi' : '+1 pour ' + foe()) + ', on réengage', rien ? 1.2 : 2.4, c); pulseAll(rien ? 0.4 : 0.8, rien ? 60 : 160); }
+  else if (e === 'refuse') { const q = [['Roulette', 'but refusé, on remet au centre'], ['Pissette', 'but refusé, on remet au centre'], ['Reprise', 'but refusé, on remet au centre'], ['Trop tôt', 'les demis ne tirent pas dès l’engagement'], ['Demi refusé', 'on remet au centre'], ['Demi en suspens', `le prochain but vaut ${match.pend + 1}`]][pts] || ['But refusé', '']; say(q[0], q[1], 2.2, pts === 5 ? c : COL.rose); snd.chute(gp); fini(); }
   else if (e === 'dead') say('Balle morte', '', 0.8);
   else if (e === 'out') say('Balle sortie', '', 0.8);
-  else if (e === 'pose') { say(me ? 'Engagement pour toi' : 'Engagement pour ' + foe(), '', 1.15, me ? COL.mint : COL.rose); snd.tick(false); pulseAll(0.2, 20); vibre(12); }
+  else if (e === 'pose') { say(me ? 'Engagement pour toi' : 'Engagement pour ' + foe(), match.pend ? `ce but vaut ${match.pend + 1}` : '', match.pend ? 1.8 : 1.15, me ? COL.mint : COL.rose); snd.tick(false); pulseAll(0.2, 20); vibre(12); }
   else if (e === 'serve') { replay.rec.clear(); snd.tick(true); pulseAll(0.35, 25); }
   else if (e === 'over') { over = team; snd.jingle(me); manche(team); if (!replay.on) setTimeout(finale, 1600); }
   boardDirty = true;
@@ -1851,8 +1911,8 @@ function play(resume) {
   flat.pair = -1; aide(); eveil(true); if (!resume) { match.start(); match.t = 1.7; if (xrOn) say('À toi de jouer', 'manettes pointées vers la table', 1.2); }
   drawDom(); boardDirty = true;
 }
-function pause() { if (state !== 'jeu' || cine) return; if (atelier.on) { state = 'menu'; letGoAll(); showPanel('menu'); drawDom(); return; } if (vue === 'reglages') vue = avant; if (replay.on) { replay.stop(true); if (state !== 'jeu') return; } state = 'menu'; letGoAll(); bot.letGo(); showPanel('menu'); drawDom(); }
-function home() { atelier.stop(); table.cible(0); cine = false; replay.stop(); eveil(false); if (vue === 'reglages') vue = 'accueil'; letGoAll(); if (net.on) { state = 'menu'; hidePanel(); table.freeze(true); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); bot.setLevel(1, 'neutre'); match.start(); drawDom(); }
+function pause() { if (state !== 'jeu' || cine) return; if (atelier.on) { state = 'menu'; letGoAll(); showPanel('menu'); drawDom(); return; } if (annexe()) vue = avant; if (replay.on) { replay.stop(true); if (state !== 'jeu') return; } state = 'menu'; letGoAll(); bot.letGo(); showPanel('menu'); drawDom(); }
+function home() { atelier.stop(); table.cible(0); cine = false; replay.stop(); eveil(false); if (annexe()) vue = 'accueil'; letGoAll(); if (net.on) { state = 'menu'; hidePanel(); table.freeze(true); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); bot.setLevel(1, 'neutre'); match.start(); drawDom(); }
 function letGoAll() { table.mark(null); for (const h of hands) drop(h); for (const r of mine) if (r.held) sim.release(r); flat.pair = -1; }
 
 /* ============================================================
@@ -1980,6 +2040,8 @@ function text(g, s, x, y, size, w = 400, c = EMAIL.creme, al = 'left', f = FONT)
 function wrap(g, s, x, y, w, size, lh, c) { g.font = `400 ${size}px ${FONT}`; let l = ''; for (const m of (s || '').split(' ')) { if (g.measureText(l + m).width > w && l) { text(g, l, x, y, size, 400, c); y += lh; l = ''; } l += m + ' '; } if (l) text(g, l, x, y, size, 400, c); }
 const sides = () => blue() ? [EMAIL.bleu, EMAIL.rouge] : [EMAIL.rouge, EMAIL.bleu];
 let page = 'menu';
+const fin = () => { const z = match.score[1 - over] === 0; return over === 0 ? (z ? 'Fanny !' : 'Gagné !') : (z ? 'Fanny' : 'Perdu'); }; // zéro but : on passe sous la table
+const fanny = () => over === null || match.score[1 - over] ? '' : over === 0 ? `Zéro but pour ${foe()}, qui passe sous la table.` : 'Zéro but, tu passes sous la table.';
 const bilan = () => { const [a, b] = carnet.vite, t = Math.max(a, b), [m, n] = carnet.manches; return [...(t ? [['Tir le plus rapide', `${a >= b ? 'Toi' : who()}, ${Math.round(t)} km/h`]] : []), ['Gamelles', `${carnet.gam[0]} à ${carnet.gam[1]}`], ...(carnet.demis[0] + carnet.demis[1] ? [['Buts des demis', `${carnet.demis[0]} à ${carnet.demis[1]}`]] : []), ...(m + n > (net.on ? 0 : 1) ? [['Manches', `${m} à ${n}`]] : [])]; };
 function drawMenu() {
   const P = panel, g = P.g, M = 60, W = P.pw - M * 2, fresh = match.state === 'idle' || match.state === 'over'; backdrop(P);
@@ -1988,7 +2050,14 @@ function drawMenu() {
   if (page === 'reglages') {
     text(g, 'Réglages', M, 92, 66, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 52, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
     let y = 168; for (const o of options()) if (o.k !== 'level' && o.k !== 'style') { row(o, y); y += 84; }
-    if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, M, P.ph - 66, 28, 400, EMAIL.doux);
+    if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, P.pw - M - 240, 92, 28, 400, EMAIL.doux, 'right');
+    button(P, M, P.ph - 128, W, 78, 'Règles du match', false, () => { page = 'regles'; drawMenu(); }); P.t.update(); return;
+  }
+  if (page === 'regles') {
+    text(g, 'Règles', M, 92, 66, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 52, 210, 76, 'Retour', false, () => { page = 'reglages'; drawMenu(); });
+    if (invite()) text(g, 'fixées par ton ami', P.pw - M - 240, 92, 28, 400, EMAIL.doux, 'right');
+    let y = 154; const ligne = (nom, v, on, fn) => { text(g, nom, M, y + 31, 32, 400, EMAIL.doux); const x0 = 410, n = v.length, bw = (P.pw - M - x0 - (n - 1) * 10) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 10), y, bw, 62, q[1], on(q[0]), () => fn(q[0]))); y += 75; };
+    const a = jeuActif(); ligne('Toutes prêtes', Object.keys(JEUX).map(k => [k, JEUX[k][0]]), k => a === k, setJeu); for (const o of LOIS) ligne(o.label, o.v, v => loi(o.k) === v, v => setOpt(o.k, v));
     P.t.update(); return;
   }
   if (page === 'ateliers' && !atelier.on) {
@@ -2004,7 +2073,7 @@ function drawMenu() {
     else { if (a.over) button(P, M, y2, 330, 104, 'Recommencer', false, () => entrainer(a.k), true); else button(P, M, y2, 330, 104, 'Reprendre', false, () => play(true), true); button(P, M + 344, y2, 380, 104, 'Suivant : ' + GESTES[suite].nom, false, () => entrainer(suite)); button(P, M + 738, y2, W - 738, 104, 'Terminer', false, finAtelier); }
     P.t.update(); return;
   }
-  const title = over !== null ? (over === 0 ? 'Gagné !' : 'Perdu') : fresh ? (net.on ? 'Table ' + net.code : 'Babyfoot') : 'Pause';
+  const title = over !== null ? fin() : fresh ? (net.on ? 'Table ' + net.code : 'Babyfoot') : 'Pause';
   text(g, title, M, 98, 78, 400, EMAIL.creme, 'left', AFFICHE);
   let y = 180; const [cA, cB] = sides();
   if (net.on || !fresh || over !== null) { // les deux camps, avec le score
@@ -2243,10 +2312,10 @@ net.onEvent = (e, v) => {
   if (e === 'coupe') { voix.cut(); replay.stop(); msg = null; if (state === 'jeu') say('Liaison coupée', 'on garde la table, ton ami revient', 600, COL.rose); drawDom(); boardDirty = true; return; }
   if (e === 'retour' || (e === 'connecte' && net.resume)) { // reprise : le score de l'hôte fait foi
     const q = net.resume; net.resume = null; if (e === 'connecte') net.keep = q;
-    if (q && !net.host && !q.garde) { match.score = [num(q.s[1], 0, 10), num(q.s[0], 0, 10)]; match.state = q.jeu ? 'attente' : match.state === 'over' ? 'over' : 'idle'; sim.ball.on = false; sim.wait = null; }
+    if (q && !net.host && !q.garde) { match.score = [num(q.s[1], 0, 99), num(q.s[0], 0, 99)]; match.pend = q.p || 0; match.state = q.jeu ? 'attente' : match.state === 'over' ? 'over' : 'idle'; sim.ball.on = false; sim.wait = null; }
   }
   if (e === 'retour') { if (net.host && !['idle', 'over'].includes(match.state)) match.serve(1.5); msg = null; $('annonce').classList.remove('on'); if (state === 'jeu') say('Te revoilà', '', 1.2); voix.back(); drawDom(); if (xrOn && panel.m.isVisible) showPanel(panel.kind); boardDirty = true; return; }
-  if (e === 'connecte') { replay.stop(); demoBot.letGo(); bot.letGo(); letGoAll(); match.stop(); match.net = net; match.score = [0, 0]; over = null; startOk = false; if (net.keep) { const q = net.keep; net.keep = null; if (net.host) match.score = [num(q.s[0], 0, 10), num(q.s[1], 0, 10)]; if (q.jeu) { match.state = 'attente'; if (!net.host) match.score = q.garde ? [num(q.s[0], 0, 10), num(q.s[1], 0, 10)] : match.score; } } if (state !== 'placement') state = 'menu'; vue = 'duo'; apply(); snd.tick(true); if (xrOn) showPanel('menu'); }
+  if (e === 'connecte') { replay.stop(); demoBot.letGo(); bot.letGo(); letGoAll(); match.stop(); match.net = net; match.score = [0, 0]; over = null; startOk = false; if (net.keep) { const q = net.keep; net.keep = null; if (net.host) { match.score = [num(q.s[0], 0, 99), num(q.s[1], 0, 99)]; match.n = q.n || 0; match.pend = q.p || 0; } if (q.jeu) { match.state = 'attente'; if (!net.host) match.score = q.garde ? [num(q.s[0], 0, 99), num(q.s[1], 0, 99)] : match.score; } } if (state !== 'placement') state = 'menu'; vue = 'duo'; apply(); snd.tick(true); if (xrOn) showPanel('menu'); }
   else if (e === 'parti') { voix.quit(); for (const r of net.foe) { sim.release(r); r.nets = undefined; } replay.stop(); letGoAll(); match.stop(); match.score = [0, 0]; over = null; apply(); say('Ton ami est parti', '', 4, COL.rose); vue = 'duo'; if (xrOn) { state = 'menu'; showPanel('menu'); } else home(); }
   else if (e === 'pret') { if (state === 'jeu' && !atelier.on) { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say('Ton ami est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
   drawDom(); boardDirty = true;
@@ -2256,15 +2325,16 @@ net.onVoice = m => m.k === 'guide' ? (net.apprend = !!m.v, drawDom()) : voix.sig
 voix.onChange = () => { drawDom(); boardDirty = true; if (xrOn && panel.kind === 'menu') drawMenu(); };
 const cadre = window.self !== window.top;
 let vue = 'accueil', avant = 'accueil', arOk = false;
-const aller = v => { avant = vue; vue = v; drawDom(); $('menu').scrollTop = 0; };
-const ecran = () => vue === 'reglages' ? 'reglages' : atelier.on ? 'exercice' : net.on ? 'duo' : state === 'menu' ? 'pause' : vue;
+const aller = v => { if (!annexe()) avant = vue; vue = v; drawDom(); $('menu').scrollTop = 0; };
+const annexe = () => vue === 'reglages' || vue === 'regles';
+const ecran = () => annexe() ? vue : atelier.on ? 'exercice' : net.on ? 'duo' : state === 'menu' ? 'pause' : vue;
 function duoDom() {
   const s = net.status, wait = s === 'attente';
   $('maj').hidden = !(net.old || nouvelle); $('b-micro').hidden = $('micro').hidden = !net.on; const mt = voix.err || (voix.mic ? 'Micro ouvert' : 'Micro coupé'); $('b-micro').textContent = voix.err ? mt : voix.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'; $('b-micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-label', voix.mic ? 'Couper le micro' : 'Ouvrir le micro');
   $('libre').hidden = $('venir').hidden = cadre || net.on || ['ouverture', 'attente', 'recherche'].includes(s);
   $('ticket').hidden = $('copier').hidden = net.on || !wait; $('lecode').textContent = net.code; $('places').hidden = !net.on;
   if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : net.apprend ? 'Découvre les gestes' : match.state === 'over' ? 'Pas encore prêt' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
-  $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `Tu joues les ${net.host ? 'rouges' : 'bleus'}. La partie démarre quand vous êtes prêts tous les deux.` : '')
+  $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `Tu joues les ${net.host ? 'rouges' : 'bleus'}. La partie démarre quand vous êtes prêts tous les deux. ${abrege()}` : '')
     : s === 'ouverture' ? 'On prépare la table…' : wait ? net.note || 'Garde cette page ouverte. Dès qu’il arrive, tu pourras lancer la partie.' : s === 'recherche' ? `On cherche la table ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami a quitté la table.' : '';
 }
 let nouvelle = 0;
@@ -2303,6 +2373,7 @@ async function enterAR() {
 }
 
 /* ---------- page 2D ---------- */
+const lois = () => { const a = jeuActif(), no = invite() ? ' disabled' : '', bt = (id, on, t) => `<button type="button" id="${id}" aria-pressed="${on}"${no}>${t}</button>`; return `<fieldset><legend>Règles toutes prêtes</legend><div>${Object.keys(JEUX).map(k => bt('j-' + k, a === k, JEUX[k][0])).join('')}</div></fieldset>` + LOIS.map(o => { const s = o.v.find(v => v[0] === loi(o.k)); return `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => bt(`l-${o.k}-${i}`, v === s, v[1])).join('')}</div><p class="dit">${[o.d, s && s[2]].filter(Boolean).join(' ')}</p></fieldset>`; }).join(''); };
 const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => `<button type="button" id="o-${o.k}-${i}" aria-pressed="${cfg[o.k] === v[0]}">${v[1]}</button>`).join('')}</div></fieldset>`;
 function drawDom() {
   const e = ecran(), menu = state === 'menu', opt = k => OPTIONS.find(o => o.k === k), fini = match.state === 'over', deb = match.state === 'idle';
@@ -2316,21 +2387,22 @@ function drawDom() {
   $('gestes').innerHTML = ordre.map(k => `<button type="button" data-g="${k}" aria-pressed="${k === geste}"><b>${GESTES[k].nom}</b><span>${GESTES[k].but}</span><em>${A.best[k] ? A.best[k] + '/10' : '–'}</em></button>`).join('');
   for (const b of $('gestes').children) b.onclick = () => { geste = b.dataset.g; drawDom(); };
   if (e === 'exercice') { const n = ordre[(ordre.indexOf(A.k) + 1) % ordre.length]; $('x-texte').textContent = A.over ? (A.record ? 'C’est ton meilleur score sur ce geste.' : `Ton meilleur score est ${A.best[A.k] || A.ok} sur 10.`) : A.d.but; $('x-aide').textContent = astuce(); $('x-go').textContent = A.over ? 'Recommencer' : 'Reprendre'; $('x-go').onclick = () => A.over ? entrainer(A.k) : play(true); $('x-suite').hidden = !!A.guide; $('x-suite').textContent = 'Suivant : ' + (GESTES[n] ? GESTES[n].nom : ''); $('x-suite').onclick = () => entrainer(n); $('x-fin').textContent = A.guide ? 'Passer le guide' : 'Terminer'; $('x-fin').onclick = () => A.guide ? (state = 'jeu', A.skip()) : finAtelier(); }
-  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Jouer seul' : e === 'duo' ? (net.on ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : deb ? 'Table ' + net.code : 'Pause') : 'Jouer à deux') : e === 'pause' ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : 'Pause') : 'Babyfoot';
-  $('sous').textContent = e === 'accueil' ? (arOk ? 'Le premier à dix. Prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? 'Le premier à dix. Pour jouer en AR, ouvre cette page dans un casque Quest.' : 'Le premier à dix. L’AR demande une adresse en https.') : e === 'duo' && !net.on && !net.status ? 'Deux casques, ou un casque et un écran.' : '';
-  $('sous').hidden = !$('sous').textContent; $('arriere').hidden = !(e === 'reglages' || (!net.on && !menu && (e === 'solo' || e === 'duo' || e === 'atelier') && !['ouverture', 'attente', 'recherche'].includes(net.status)));
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Règles' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Jouer seul' : e === 'duo' ? (net.on ? (over !== null ? fin() : deb ? 'Table ' + net.code : 'Pause') : 'Jouer à deux') : e === 'pause' ? (over !== null ? fin() : 'Pause') : 'Babyfoot';
+  $('sous').textContent = e === 'accueil' ? (arOk ? DUREE() + ' Prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? DUREE() + ' Pour jouer en AR, ouvre cette page dans un casque Quest.' : DUREE() + ' L’AR demande une adresse en https.') : fanny() && (e === 'pause' || e === 'duo') ? fanny() : e === 'regles' && invite() ? 'C’est ton ami qui fixe les règles.' : e === 'duo' && !net.on && !net.status ? 'Deux casques, ou un casque et un écran.' : '';
+  $('sous').hidden = !$('sous').textContent; $('arriere').hidden = !(annexe() || (!net.on && !menu && (e === 'solo' || e === 'duo' || e === 'atelier') && !['ouverture', 'attente', 'recherche'].includes(net.status)));
   $('habitues').innerHTML = opt('style').v.map((v, i) => `<button type="button" id="o-style-${i}" aria-pressed="${cfg.style === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join('');
   $('o-solo').innerHTML = segment(opt('level')); $('options').innerHTML = options().filter(o => !o.xr && o.k !== 'level' && o.k !== 'style').map(segment).join('');
+  $('regles').innerHTML = e === 'regles' ? lois() : ''; if (e === 'regles') { for (const k in JEUX) $('j-' + k).onclick = () => { setJeu(k); $('j-' + k).focus(); }; for (const o of LOIS) o.v.forEach((v, i) => { const id = `l-${o.k}-${i}`; $(id).onclick = () => { setOpt(o.k, v[0]); $(id).focus({ preventScroll: true }); }; }); }
   for (const o of OPTIONS) o.v.forEach((v, i) => { const id = `o-${o.k}-${i}`, b = $(id); if (b) b.onclick = () => { setOpt(o.k, v[0]); $(id).focus(); }; });
   duoDom();
   const jouer = e === 'atelier' || e === 'solo' || e === 'pause' || (e === 'duo' && net.on), reprise = menu && over === null && !deb; document.querySelector('.go').hidden = !jouer;
   $('ar').hidden = !arOk; $('essai').textContent = e === 'atelier' ? 'Commencer sur cet écran' : fini ? 'Revanche sur cet écran' : reprise ? 'Reprendre sur cet écran' : 'Jouer sur cet écran'; $('ar').textContent = e === 'atelier' ? 'Commencer en AR' : fini ? 'Revanche en AR' : reprise ? 'Reprendre en AR' : 'Jouer en AR';
   const f = !arOk || (menu && !net.on); $('essai').classList.toggle('fort', f); $('ar').classList.toggle('fort', !f); if (f) $('essai').after($('ar')); else $('ar').after($('essai'));
   $('b-moi').textContent = match.score[0]; $('b-lui').textContent = match.score[1]; $('b-nom').textContent = $('nb').textContent = who();
-  $('regler').hidden = e === 'reglages' || e === 'exercice'; $('changer').hidden = !(e === 'pause' && over !== null); $('relire').hidden = e !== 'atelier'; $('retour').hidden = !(e === 'pause'); $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
+  $('regler').hidden = e === 'reglages' || e === 'exercice'; $('lois').hidden = e === 'regles' || e === 'exercice' || e === 'atelier'; $('changer').hidden = !(e === 'pause' && over !== null); $('relire').hidden = e !== 'atelier'; $('retour').hidden = !(e === 'pause'); $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
 }
-$('v-solo').onclick = () => aller('solo'); $('v-duo').onclick = () => { if (net.status === 'parti' || net.status === 'erreur') net.status = ''; aller('duo'); }; $('regler').onclick = () => aller('reglages');
-$('arriere').onclick = () => { if (vue === 'reglages') { vue = avant === 'reglages' ? 'accueil' : avant; } else { vue = 'accueil'; net.status = ''; } drawDom(); };
+$('v-solo').onclick = () => aller('solo'); $('v-duo').onclick = () => { if (net.status === 'parti' || net.status === 'erreur') net.status = ''; aller('duo'); }; $('regler').onclick = () => aller('reglages'); $('lois').onclick = () => aller('regles');
+$('arriere').onclick = () => { if (annexe()) { vue = avant; } else { vue = 'accueil'; net.status = ''; } drawDom(); };
 $('ar').onclick = enterAR;
 $('essai').onclick = () => vue === 'atelier' && state === 'accueil' ? entrainer(geste) : play(state === 'menu' && over === null && match.state !== 'idle');
 $('v-atelier').onclick = () => aller('atelier'); $('passer').onclick = () => atelier.skip(); $('revoir').onclick = () => beauBut(toMenu); $('changer').onclick = () => { vue = 'solo'; home(); }; $('relire').onclick = () => guide(finAtelier);
