@@ -31,24 +31,32 @@ button:hover{background:var(--vert2)}button:focus-visible,input:focus-visible{ou
 #erreur{color:#ffb3aa;margin-top:10px}#erreur:empty{display:none}
 fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;color:var(--doux);font-size:16px}
 #formule{display:grid;gap:12px}#formule:empty,#t-niveau:empty,#t-titres:empty{display:none}.equipe .place b{font-size:20px}.equipe .place.b{background:var(--moi)}#t-titres{color:var(--laiton)}
-#t-arbre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#t-arbre>div{display:flex;flex-direction:column;justify-content:space-around;gap:7px}#t-arbre .m{border:1px solid var(--filet);border-radius:6px;overflow:hidden}#t-arbre p{display:flex;justify-content:space-between;gap:4px;padding:3px 7px;font-size:15px;line-height:1.35}#t-arbre p+p{border-top:1px solid var(--filet)}#t-arbre .toi{background:var(--creme);color:#12281e;font-weight:600}#t-arbre .perdu{opacity:.5}
-.dit{color:var(--doux);font-size:15px;line-height:1.3;margin-top:5px}.dit:empty{display:none}fieldset button:disabled{cursor:default;opacity:1;color:inherit}fieldset button[aria-pressed=true]:disabled{color:#12281e}
-fieldset div{display:flex;border:1px solid var(--filet);border-radius:6px;overflow:hidden}
-fieldset button{flex:1 1 0;border:0;border-radius:0;padding:6px 4px;font-size:16px}fieldset button+button{border-left:1px solid var(--filet)}
-fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-weight:600}fieldset button:focus-visible{outline-offset:-3px}
-#habitues{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#habitues button{text-align:left;padding:10px 12px;line-height:1.2}#habitues b{display:block;font:400 22px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}#habitues span{color:var(--doux);font-size:15px}
-#habitues [aria-pressed=true]{background:var(--creme);color:#12281e}#habitues [aria-pressed=true] span{color:#3d5247}
+#t-arbre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#t-arbre>div{display:flex;flex-direction:column;justify-content:space-around;gap:7px}#t-arbre .m{border:1px solid var(--filet);border-radius:6px;overflow:hidden}#t-arbre p{display:flex;justify-content:space-between;gap:4px;padding:3px 7px;font-size:15px;line-height:1.35}#t-arbre p+p{border-top:1px solid var(--filet)}#t-arbre .toi{background:rgba(242,199,92,.16);color:var(--laiton);font-weight:600}#t-arbre .perdu{opacity:.5}
+.dit{color:var(--doux);font-size:15px;line-height:1.3;margin-top:5px}.dit:empty{display:none}fieldset button:disabled{cursor:default;opacity:1;color:inherit}
+/* un choix fait : contour laiton et coche. Le crème est réservé au bouton qui lance. */
+fieldset>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}
+fieldset button{padding:6px 2px;font-size:15.5px}
+.cartes{display:grid;grid-template-columns:1fr 1fr;gap:9px}fieldset>.cartes.une{grid-auto-flow:row;grid-template-columns:1fr}
+.cartes button{text-align:left;padding:10px 12px;line-height:1.2}.cartes b{display:block;font:400 21px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}.cartes span{color:var(--doux);font-size:15px}
+[aria-pressed]{position:relative}#menu [aria-pressed=true]{border-color:var(--laiton);box-shadow:inset 0 0 0 1px var(--laiton);background:rgba(242,199,92,.14);font-weight:600}#menu [aria-pressed=true] span{font-weight:400}
+#menu [aria-pressed=true]::after{content:'';position:absolute;top:-7px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--laiton) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 19' fill='none' stroke='%2312281e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.4 9.8l2.8 2.8 5.4-6'/%3E%3C/svg%3E")}
+#menu h2{font-size:23px;margin-top:6px}
+/* comment jouer */
+.modes button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:11px 16px;line-height:1.2}.modes b{font:400 25px/1.1 "Abril Fatface",Didot,Georgia,serif}.modes span{grid-row:2;color:var(--doux);font-size:16px;margin-top:3px}.modes button::after{content:'';grid-row:1/3;grid-column:2;width:10px;height:10px;border:solid var(--laiton);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:4px}#note{color:var(--doux);font-size:15px}#recap{color:var(--doux);text-align:center;font-size:16px}#recap:empty,#note:empty{display:none}
+/* interrupteurs et listes */
+.inter{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;border:0;padding:4px 2px}.inter:hover{background:none}.inter b{display:block;font-weight:500}.inter small{display:block;color:var(--doux);font-size:15px;line-height:1.3}
+.inter i{flex:none;width:52px;height:30px;border-radius:15px;border:1.5px solid var(--filet);position:relative;transition:background .15s}.inter i::before{content:'';position:absolute;top:3.5px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--doux);transition:transform .15s}.inter[aria-checked=true] i{background:var(--laiton);border-color:var(--laiton)}.inter[aria-checked=true] i::before{transform:translateX(21px);background:#12281e}
+.liste{border:1px solid var(--filet);border-radius:6px}.liste>div+div{border-top:1px solid var(--filet)}.ligne{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border:0;text-align:left}.ligne b{color:var(--laiton);font-weight:600;white-space:nowrap}.ligne b::after{content:'';display:inline-block;width:8px;height:8px;border:solid var(--doux);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);margin-left:11px}.ligne[aria-expanded=true] b::after{transform:translateY(1px) rotate(225deg)}.liste fieldset{padding:6px 12px 13px}.dedans{display:grid;gap:14px;padding:8px 12px 14px}.dedans fieldset{padding:0}
 /* à deux */
 .choix{border:1px solid var(--filet);border-radius:8px;padding:16px;display:grid;gap:10px}.choix h2{font-size:24px}.choix p{color:var(--doux);font-size:16px}
 #rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}
-#code{font:400 28px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-align:center;color:#12281e;background:var(--creme);border:0;border-radius:6px;min-height:50px;width:100%}#code::placeholder{color:#8d9384}
+#code{font:400 28px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-align:center;color:var(--creme);background:#0d2a1f;border:1.5px solid var(--doux);border-radius:6px;min-height:50px;width:100%}#code::placeholder{color:#6f8a7b}
 #ticket{background:var(--creme);color:#12281e;border-radius:6px;text-align:center;padding:16px 12px 14px}#ticket p{color:#3d5247}#lecode{display:block;font:400 64px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.14em;text-indent:.14em;margin:4px 0 2px}
 .places{display:grid;grid-template-columns:1fr 1fr;gap:8px}.place{border-radius:6px;padding:12px 14px;color:var(--creme)}.place b{display:block;font:400 24px/1.1 "Abril Fatface",Didot,Georgia,serif}.place.a{background:var(--moi)}.place.b{background:var(--lui)}
 .place span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;border:1.5px solid var(--creme)}.place.ok span::before{background:var(--creme)}
 #etatduo{color:var(--doux)}#etatduo:empty{display:none}
 #bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:6px;overflow:hidden}#bilan div{padding:8px}#bilan div:first-child{background:var(--moi)}#bilan div:last-child{background:var(--lui)}#bilan b{display:block;font:400 54px/1 "Abril Fatface",Didot,Georgia,serif}
-#gestes{display:grid;gap:8px}#gestes button{display:grid;grid-template-columns:1fr auto;column-gap:12px;text-align:left;padding:9px 14px;line-height:1.25}#gestes b{font:400 21px/1.15 "Abril Fatface",Didot,Georgia,serif}#gestes span{grid-row:2;color:var(--doux);font-size:15px}#gestes em{grid-row:1/3;grid-column:2;align-self:center;font:400 21px/1 "Abril Fatface",Didot,Georgia,serif;color:var(--laiton)}#gestes [aria-pressed=true]{background:var(--creme);color:#12281e}#gestes [aria-pressed=true] span{color:#3d5247}#gestes [aria-pressed=true] em{color:#7a5a10}
+#gestes{display:grid;gap:8px}#gestes button{display:grid;grid-template-columns:1fr auto;column-gap:12px;text-align:left;padding:9px 14px;line-height:1.25}#gestes b{font:400 21px/1.15 "Abril Fatface",Didot,Georgia,serif}#gestes span{grid-row:2;color:var(--doux);font-size:15px}#gestes em{grid-row:1/3;grid-column:2;align-self:center;font:400 21px/1 "Abril Fatface",Didot,Georgia,serif;color:var(--laiton)}
 #x-aide{color:var(--doux)}
 #stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600}
 #consigne{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));width:min(460px,calc(100vw - 24px));background:var(--vert);border-radius:8px;padding:10px 16px 12px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}#consigne>div{display:flex;align-items:center;justify-content:space-between;gap:10px}#consigne b{font:400 23px/1.15 "Abril Fatface",Didot,Georgia,serif}#consigne p{line-height:1.3;margin-top:3px}#c-aide{color:var(--doux);font-size:16px}
@@ -58,7 +66,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 /* en jeu */
 #jeu{position:fixed;inset:0 0 auto;display:none;justify-content:space-between;align-items:start;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));pointer-events:none;z-index:2}
 #jeu button{pointer-events:auto;background:var(--vert);width:46px;padding:0;display:grid;place-items:center}#jeu svg{width:18px;height:18px}
-#outils{display:flex;gap:8px}#micro[aria-pressed=true]{background:var(--creme);color:#12281e}#micro[aria-pressed=true] .barre{display:none}#b-micro[aria-pressed=true]{background:var(--creme);color:#12281e}#maj{margin-top:12px;width:100%;border-color:var(--laiton);color:var(--laiton)}
+#outils{display:flex;gap:8px}#micro[aria-pressed=true]{background:var(--creme);color:#12281e}#micro[aria-pressed=true] .barre{display:none}#maj{margin-top:12px;width:100%;border-color:var(--laiton);color:var(--laiton)}
 #marque{display:flex;border-radius:6px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}
 .eq{display:flex;align-items:center;gap:10px;padding:4px 12px;background:var(--moi)}.eq+.eq{background:var(--lui)}.eq em{font-style:normal;font-size:16px;max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eq b{font:400 32px/1.2 "Abril Fatface",Didot,Georgia,serif;min-width:.7em;text-align:center}
 #mesure{display:block;margin-top:6px;font-size:14px;color:var(--creme);text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}#mesure:not(:empty)::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#7fce8f}#mesure[data-l="1"]::before{background:var(--laiton)}#mesure[data-l="2"]::before{background:#ff7a6e}
@@ -69,9 +77,9 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;transition:height .35s;z-index:1;pointer-events:none}body::before{top:0}body::after{bottom:0}.ralenti::before,.ralenti::after{height:9vh}
 .xr #consigne,.xr #menu,.xr #jeu,.xr #aide,.xr #annonce{display:none!important}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--nuit);color:var(--creme);z-index:9;font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif}
-@media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:72dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
+@media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:84dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
 @media(orientation:portrait){#consigne{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}.exo #annonce{top:calc(76px + env(safe-area-inset-top));bottom:auto}}
-@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:6px}#habitues button{padding:8px;text-align:center;min-height:44px}#habitues b{font-size:19px;margin:0}#habitues span,#tete p{display:none}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
+@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(3,1fr);gap:7px}.cartes button{padding:7px 9px;min-height:42px}.cartes b{font-size:18px;margin:0}#habitues span,#tete p,#note,#recap{display:none}.modes{grid-template-columns:1fr 1fr}.modes button{padding:8px 12px}.modes b{font-size:21px}.modes span{font-size:14px}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -79,17 +87,17 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 <canvas id="vue" aria-label="Table de babyfoot en 3D"></canvas>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Babyfoot</h1><p id="sous"></p></header>
-  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" class="fort" type="button">Jouer à deux</button><button id="v-tournoi" type="button">Tournoi</button><button id="v-atelier" type="button">S’entraîner</button></section>
+  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>six adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, l’un contre l’autre ou ensemble</span></button><button id="v-tournoi" type="button"><b>Tournoi</b><span id="m-tournoi"></span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>les gestes, un par un</span></button><p id="note"></p></section>
   <section data-v="tournoi"><p id="t-texte"></p><div id="t-arbre"></div><div id="t-niveau"></div><p id="t-titres"></p><button id="t-neuf" class="lien" type="button">Recommencer un tournoi</button></section>
   <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
   <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
-  <section data-v="solo"><div id="habitues" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
+  <section data-v="solo"><div id="habitues" class="cartes" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
   <section id="fin" data-v="pause duo"><div id="bilan"><div><span id="moi1">Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl><button id="revoir" type="button" hidden>Revoir le plus beau but</button></section>
   <section data-v="duo">
     <div id="places" class="places" hidden><div class="place a"><b id="p-moi">Toi</b><span id="e-moi"></span></div><div class="place b"><b id="p-ami">Ton ami</b><span id="e-ami"></span></div></div>
     <div id="formule"></div>
-    <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
-    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="libre" class="choix"><h2>Inviter un ami</h2><p>Vous jouez</p><div id="formule0"></div><button id="creer" class="fort" type="button">Créer la table</button></div>
+    <div id="venir" class="choix"><h2>Rejoindre un ami</h2><p>Tape le code qu’il t’a envoyé.</p><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
     <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
     <button id="copier" type="button" hidden>Envoyer le lien</button>
     <p id="etatduo" role="status"></p>
@@ -97,10 +105,10 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
   </section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles" id="regles"></section>
-  <div class="go"><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
+  <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="lois" class="lien" type="button">Règles</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
 </main>
 <div id="jeu"><div><div id="marque"><span class="eq"><em id="moi2">Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="passer" type="button" hidden>Passer</button><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
 <div id="consigne" hidden><div><b id="c-nom"></b><span id="c-points"></span></div><p id="c-but"></p><p id="c-aide"></p></div>
@@ -1422,7 +1430,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612252009' || 1, KEEP = 180000;
+const VERSION = +'202612252022' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -1868,23 +1876,26 @@ class Tournoi {
 /* ============================================================
    JEU : réglages, menus, manettes AR, essai sans casque.
    ============================================================ */
-const OPTIONS = [
-  { k: 'level', label: 'Niveau', v: [[0, 'Débutant'], [1, 'Habitué'], [2, 'Patron'], [3, 'Champion']] },
+const OUI = d => [[true, 'Oui', d], [false, 'Non', d]];
+const OPTIONS = [ // valeur, nom, ce que ça change
+  { k: 'level', label: 'Niveau', v: [[0, 'Débutant', 'Il réagit lentement et vise mal.'], [1, 'Habitué', 'Il joue correctement, avec des erreurs.'], [2, 'Patron', 'Il est rapide et précis.'], [3, 'Champion', 'Il ne laisse presque rien passer.']] },
   { k: 'style', label: 'Adversaire', v: [['neutre', 'Marcel', 'joue un peu de tout'], ['gege', 'Gégé', 'tire de partout'], ['mado', 'Mado', 'défend et attend'], ['nino', 'Nino', 'passes et feintes'], ['adrien', 'Bro Adrien', 'attaque et feinte'], ['andrea', 'Bro Andrea', 'lit le jeu, relance']] },
-  { k: 'assist', label: 'Contrôle de balle', v: [[1, 'Assisté'], [0.5, 'Équilibré'], [0, 'Simulation']] },
-  { k: 'allure', label: 'Vitesse de balle', v: [['posee', 'Posée'], ['normale', 'Normale'], ['vive', 'Vive']] },
-  { k: 'gain', label: 'Rotation du poignet', v: [[1, '×1'], [1.25, '×1,25'], [1.5, '×1,5'], [2, '×2']] },
-  { k: 'hold', label: 'Prise de la poignée', v: [['tenir', 'Maintenir'], ['bascule', 'Un appui']], xr: true },
-  { k: 'replay', label: 'Ralenti des buts', v: [[true, 'Oui'], [false, 'Non']] },
-  { k: 'ecoute', label: 'Entendre ton ami', v: [[true, 'Oui'], [false, 'Non']], duo: true },
-  { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
-  { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
-  { k: 'ambiance', label: 'Ambiance de bistrot', v: [[true, 'Oui'], [false, 'Non']] },
+  { k: 'assist', label: 'Contrôle de balle', v: [[1, 'Assisté', 'La balle reste facilement au pied. Bien pour débuter.'], [0.5, 'Équilibré', 'Une aide légère pour garder la balle.'], [0, 'Simulation', 'Aucune aide, comme au bistrot.']] },
+  { k: 'allure', label: 'Vitesse de balle', v: [['posee', 'Posée', 'Des tirs nettement moins rapides.'], ['normale', 'Normale', 'Le rythme conseillé.'], ['vive', 'Vive', 'Des tirs très rapides.']] },
+  { k: 'gain', label: 'Rotation du poignet', v: [[1, '×1', 'Tes joueurs tournent exactement comme ton poignet.'], [1.25, '×1,25', 'Tes joueurs tournent un peu plus que ton poignet.'], [1.5, '×1,5', 'Tes joueurs tournent une fois et demie plus que ton poignet.'], [2, '×2', 'Tes joueurs tournent deux fois plus que ton poignet.']], casque: true },
+  { k: 'hold', label: 'Prise de la poignée', v: [['tenir', 'Maintenir', 'Tu tiens la poignée tant que tu serres.'], ['bascule', 'Un appui', 'Un appui pour prendre, un autre pour lâcher.']], xr: true },
+  { k: 'sound', label: 'Bruits du jeu', v: OUI('Les chocs de la balle et des barres.') },
+  { k: 'ambiance', label: 'Ambiance de bistrot', v: OUI('Le brouhaha, les verres et la salle qui réagit.') },
+  { k: 'ecoute', label: 'Entendre ton ami', v: OUI('Sa voix, s’il ouvre son micro.'), duo: true },
+  { k: 'replay', label: 'Ralenti des buts', v: OUI('Chaque but est rejoué au ralenti.') },
+  { k: 'gfx', label: 'Qualité d’image', v: [['auto', 'Auto', 'Le jeu s’adapte à ton appareil.'], ['fluide', 'Fluide', 'Moins de détails, plus fluide.'], ['beau', 'Belle', 'Tous les détails, pour un appareil rapide.']] },
 ];
+const GROUPES = [['Jeu', ['assist', 'allure', 'gain', 'hold']], ['Son', ['sound', 'ambiance', 'ecoute']], ['Image', ['replay', 'gfx']]];
+const FORMULES = [[false, 'L’un contre l’autre', 'chacun son côté'], [true, 'Ensemble', 'à 2 contre 2 bots']];
 const PAIRES = { leblond: { nom: 'Les Leblond', b: ['andrea', 'adrien'], v: 'Les Leblond' }, mado: { nom: 'Mado et Gégé', b: ['mado', 'gege'], v: 'Mado, Gégé' }, lulu: { nom: 'Lulu et Nino', b: ['lulu', 'nino'], v: 'Lulu, Nino' } }; // derrière, devant
-const PERMIS = [['oui', 'Permise'], ['non', 'Refusée']];
+const PERMIS = [['oui', 'Permise', 'Elle compte.'], ['non', 'Refusée', 'Elle ne compte pas.']];
 const LOIS = [ // règles du match, avec ce que fait chaque choix
-  { k: 'target', label: 'Match en', v: [[10, '10', 'Le premier à dix gagne.'], [7, '7', 'Le premier à sept gagne.'], [5, '5', 'Le premier à cinq gagne.'], ['balles', '11 balles', 'On joue onze balles. À égalité, le dernier buteur gagne.']] },
+  { k: 'target', label: 'Match en', v: [[10, '10 buts', 'Le premier à dix gagne.'], [7, '7 buts', 'Le premier à sept gagne.'], [5, '5 buts', 'Le premier à cinq gagne.'], ['balles', '11 balles', 'On joue onze balles. À égalité, le dernier buteur gagne.']] },
   { k: 'ecart', label: 'Deux points d’écart', v: [['non', 'Non', 'Le premier au compte gagne, même d’un point.'], ['oui', 'Oui', 'Il faut deux points d’avance, avec trois points de rallonge au plus.']] },
   { k: 'demi', label: 'But des demis', v: [['double', 'Double', 'Il vaut deux points.'], ['simple', 'Simple', 'Il vaut un point.'], ['interdit', 'Refusé', 'Il ne compte pas.'], ['suspens', 'Suspens', 'Il ne compte pas, mais le but suivant vaut deux. Encore un demi, et il vaut trois.']] },
   { k: 'engage', label: 'Demi à l’engagement', v: [['oui', 'Permis', 'Les demis peuvent tirer dès l’engagement.'], ['non', 'Refusé', 'Un tir des demis dès l’engagement ne compte pas.']] },
@@ -1895,9 +1906,9 @@ const LOIS = [ // règles du match, avec ce que fait chaque choix
   { k: 'gardien', label: 'But du gardien', v: [['simple', 'Simple', 'Il vaut un point.'], ['double', 'Double', 'Il vaut deux points.']] },
 ];
 const JEUX = { // règles toutes prêtes
-  base: ['De base', {}],
-  cafe: ['Café', { demi: 'suspens', pissette: 'non', reprise: 'non', roulette: 'non' }],
-  compet: ['Compétition', { target: 5, demi: 'simple', gamelle: 'plus', roulette: 'non' }],
+  base: ['De base', {}, 'demis doubles, gamelle à −1'],
+  cafe: ['Café', { demi: 'suspens', pissette: 'non', reprise: 'non', roulette: 'non' }, 'demis en suspens, ni pissette, ni reprise, ni roulette'],
+  compet: ['Compétition', { target: 5, demi: 'simple', gamelle: 'plus', roulette: 'non' }, 'en 5, la gamelle vaut un but, pas de roulette'],
 };
 const jeuDe = k => ({ ...Object.fromEntries(Object.entries(REGLES).map(([q, v]) => [q, v[0]])), ...JEUX[k][1] });
 const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', ...jeuDe('base'), replay: true, gfx: 'auto', sound: true, ecoute: true, ambiance: true, equipe: false, paire: 'leblond' };
@@ -2003,7 +2014,7 @@ function guide(then) {
   debutAtelier(); atelier.teach(xrOn, () => { vuGuide = true; try { localStorage.setItem('babyfoot-guide', '1'); } catch (e) { } letGoAll(); if (net.on) net.tell({ k: 'guide', v: false }); then(); });
   if (net.on) net.tell({ k: 'guide', v: true }); drawDom(); boardDirty = true;
 }
-function finAtelier() { atelier.stop(); letGoAll(); if (xrOn) { state = 'menu'; showPanel('menu'); page = 'ateliers'; drawMenu(); drawDom(); } else { vue = 'atelier'; home(); } }
+function finAtelier() { atelier.stop(); letGoAll(); if (xrOn) { state = 'menu'; showPanel('menu'); vers('ateliers'); drawDom(); } else { vue = 'atelier'; home(); } }
 atelier.onStop = () => { table.cible(0); msg = null; $('annonce').classList.remove('on'); boardDirty = true; };
 atelier.onStep = () => { flat.pair = -1; for (const r of mine) if (r.held && !xrOn) sim.release(r); consigne(); };
 atelier.onResult = (ok, why) => { say(ok ? ['Bien !', 'Joli !', 'Voilà !'][Math.floor(Math.random() * 3)] : 'Raté', why, 0.8, ok ? COL.mint : COL.rose); ok ? snd.tick(true) : snd.hit('bumper', 0.6, V(0, 0, 0)); if (ok) { pulseAll(0.5, 60); vibre(25); } consigne(); };
@@ -2023,8 +2034,9 @@ const aide = () => { $('aide').classList.remove('lu'); clearTimeout(aide.h); aid
 // tournoi : la partie se joue avec l'adversaire, le niveau et le compte du tour
 function tour() { tournoi.adv = tournoi.adversaire; tournoi.niv = tournoi.niveau; tournoi.but = tournoi.cible; tournoi.nom = TOURS[tournoi.d.tour]; tournoi.on = true; }
 function jouerTournoi() { if (!tournoi.d || tournoi.d.fini) tournoi.tirage(tournoiBase); tour(); play(false); }
-function voirTableau() { tournoi.on = false; over = null; if (xrOn) { match.stop(); state = 'menu'; apply(); showPanel('menu'); page = 'tournoi'; drawMenu(); drawDom(); } else { vue = 'tournoi'; home(); } }
+function voirTableau() { tournoi.on = false; over = null; if (xrOn) { match.stop(); state = 'menu'; apply(); showPanel('menu'); vers('tournoi'); drawDom(); } else { vue = 'tournoi'; home(); } }
 let tournoiBase = 1;
+const DIFFICULTES = [[0, 'Facile', 'Des adversaires débutants, habitués en finale.'], [1, 'Normal', 'Des habitués, puis un patron en finale.'], [2, 'Corsé', 'Des patrons, puis un champion en finale.']], MANCHES = ['le quart', 'la demi-finale', 'la finale'];
 function changerPlaces() { if (!eq()) return; net.host ? net.setMode(true, !net.devant, net.paire) : net.tell({ k: 'place' }); }
 function setEquipe(e, p = cfg.paire) { if (invite()) return; cfg.equipe = e; cfg.paire = p; apply(); if (net.on) net.setMode(e, net.devant, p); else { net.equipe = e; net.paire = p; net.camps(); } drawDom(); if (panel.kind === 'menu') drawMenu(); }
 function play(resume) {
@@ -2208,13 +2220,15 @@ const FONT = 'Jost, Futura, system-ui, sans-serif', AFFICHE = '"Abril Fatface", 
 const EMAIL = { vert: '#133a2b', vert2: '#245843', creme: '#f4ecd8', doux: '#b9c9ba', encre: '#12281e', filet: 'rgba(244,236,216,.34)', rouge: '#a3242c', bleu: '#234f9e' };
 let boardDirty = true;
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function button(P, x, y, w, h, label, on, fn, strong, sub) {
-  const g = P.g, id = label + x + y, hot = hands.some(o => o.hot && o.hot.id === id), full = strong || on;
-  rr(g, x, y, w, h, 12); g.fillStyle = full ? (hot ? '#ffffff' : EMAIL.creme) : hot ? EMAIL.vert2 : 'rgba(0,0,0,0)'; g.fill(); if (!full) { g.lineWidth = 2; g.strokeStyle = EMAIL.filet; g.stroke(); }
-  const c = full ? EMAIL.encre : EMAIL.creme;
-  if (sub) { text(g, label, x + 24, y + h * 0.34, Math.min(46, h * 0.41), 400, c, 'left', AFFICHE); text(g, sub, x + 24, y + h * 0.74, Math.min(28, h * 0.29), 400, full ? '#3d5247' : EMAIL.doux); }
-  else { g.font = `${full ? 600 : 400} ${strong ? 42 : 32}px ${FONT}`; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x + w / 2, y + h / 2 + 2, w - 18); }
-  P.btn.push({ x, y, w, h, fn, id });
+// trois allures bien distinctes : crème = action principale, laiton coché = choix fait, contour = le reste
+function button(P, x, y, w, h, label, on, fn, strong, sub, d) {
+  const g = P.g, id = label + x + y, hot = hands.some(o => o.hot && o.hot.id === id);
+  rr(g, x, y, w, h, 12); g.fillStyle = strong ? (hot ? '#ffffff' : EMAIL.creme) : hot ? EMAIL.vert2 : on ? 'rgba(242,199,92,.16)' : 'rgba(0,0,0,0)'; g.fill(); if (!strong) { g.lineWidth = on ? 5 : 2; g.strokeStyle = on ? COL.mint : hot ? EMAIL.creme : EMAIL.filet; g.stroke(); }
+  const c = strong ? EMAIL.encre : EMAIL.creme, t = Math.min(46, h * 0.41);
+  if (sub) { text(g, label, x + 24, y + h * 0.34, t, 400, c, 'left', AFFICHE); g.font = `400 ${Math.min(30, h * 0.29)}px ${FONT}`; g.fillStyle = EMAIL.doux; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(sub, x + 24, y + h * 0.74, w - 40); }
+  else { g.font = `${strong || on ? 600 : 400} ${strong ? 44 : 32}px ${FONT}`; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x + w / 2, y + h / 2 + 2, w - (on ? 40 : 18)); }
+  if (on) { const q = 17, cx = x + w - 6, cy = y + 6; g.beginPath(); g.arc(cx, cy, q, 0, 7); g.fillStyle = COL.mint; g.fill(); g.beginPath(); g.moveTo(cx - 8, cy); g.lineTo(cx - 2, cy + 6); g.lineTo(cx + 8, cy - 6); g.lineWidth = 4; g.strokeStyle = EMAIL.encre; g.stroke(); }
+  P.btn.push({ x, y, w, h, fn, id, d });
 }
 function backdrop(P) { // plaque émaillée : fond vert, filet crème
   const g = P.g; g.clearRect(0, 0, P.pw, P.ph); rr(g, 3, 3, P.pw - 6, P.ph - 6, 26); g.fillStyle = EMAIL.vert; g.fill(); rr(g, 19, 19, P.pw - 38, P.ph - 38, 16); g.lineWidth = 3; g.strokeStyle = EMAIL.filet; g.stroke(); P.btn = [];
@@ -2227,77 +2241,83 @@ const fin = () => { if (tournoi.on && over !== null && tournoi.d) return tournoi
 const fanny = () => over === null || match.score[1 - over] ? '' : over === 0 ? `Zéro but pour ${foe()}, qui ${eq() ? 'passent' : 'passe'} sous la table.` : eq() ? 'Zéro but, vous passez sous la table.' : 'Zéro but, tu passes sous la table.';
 const verdict = () => { const d = tournoi.d; return !tournoi.on || over === null || !d ? '' : d.fini === 'champion' ? 'Tu remportes le tournoi !' : d.fini ? 'Tu es éliminé du tournoi.' : `Tu joues la ${TOURS[d.tour].toLowerCase()} contre ${nomDe(tournoi.adversaire)}.`; };
 const bilan = () => { const [a, b] = carnet.vite, t = Math.max(a, b), [m, n] = carnet.manches; return [...(t ? [['Tir le plus rapide', `${a >= b ? Moi() : who()}, ${Math.round(t)} km/h`]] : []), ['Gamelles', `${carnet.gam[0]} à ${carnet.gam[1]}`], ...(carnet.demis[0] + carnet.demis[1] ? [['Buts des demis', `${carnet.demis[0]} à ${carnet.demis[1]}`]] : []), ...(m + n > (net.on ? 0 : 1) ? [['Manches', `${m} à ${n}`]] : [])]; };
+let depuis = 'menu'; // page d'où l'on a ouvert les préférences ou les règles
+const vers = p => { page = p; drawMenu(); };
 function drawMenu() {
-  const P = panel, g = P.g, M = 60, W = P.pw - M * 2, fresh = match.state === 'idle' || match.state === 'over'; backdrop(P);
-  const row = (o, y, h = 68) => { text(g, o.label, M, y + h / 2, 32, 400, EMAIL.doux); const x0 = 410, ww = P.pw - M - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; o.v.forEach((v, i) => button(P, x0 + i * (bw + 10), y, bw, h, v[1], cfg[o.k] === v[0], () => setOpt(o.k, v[0]))); };
-  const opt = k => OPTIONS.find(o => o.k === k);
+  const P = panel, g = P.g, M = 60, W = P.pw - M * 2, libre = !net.on && !tournoi.on && !atelier.on && over === null && match.state === 'idle', opt = k => OPTIONS.find(o => o.k === k); backdrop(P);
+  const titre = (t, retour) => { text(g, t, M, 98, 72, 400, EMAIL.creme, 'left', AFFICHE); if (retour) button(P, P.pw - M - 200, 60, 200, 74, 'Retour', false, retour); };
+  const aide = (defaut, y) => { const h = P.btn.find(b => b.d && hands.some(o => o.hot && o.hot.id === b.id)); wrap(g, (h ? h.d : defaut).replace(/^./, c => c.toUpperCase()), M, y, W, 32, 40, h ? COL.mint : EMAIL.doux); }; // ce que fait le choix visé
+  const ligne = (nom, v, on, fn, y, h, x0 = 400, dd = q => q[2]) => { text(g, nom, M, y + h / 2, 32, 400, EMAIL.creme); const n = v.length, bw = (P.pw - M - x0 - (n - 1) * 12) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 12), y, bw, h, q[1], on(q[0]), () => fn(q[0]), false, '', dd(q))); };
+  const action = (t, fn) => button(P, M, 684, W, 108, t, false, fn, true);
+  const barre = () => { const ouvre = p => () => { depuis = page; vers(p); }, L = [...(net.on ? [[voix.mic ? 'Couper le micro' : 'Ouvrir le micro', () => voix.toggle()]] : []), ['Préférences', ouvre('reglages')], ['Règles du jeu', ouvre('regles')], ['Déplacer la table', () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter l’AR', () => xr.baseExperience.exitXRAsync()]], w = (W - (L.length - 1) * 12) / L.length; L.forEach(([t, f], i) => button(P, M + i * (w + 12), 846, w, 68, t, false, f)); };
+  const fini = () => P.t.update();
   if (page === 'reglages') {
-    text(g, 'Réglages', M, 92, 66, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 52, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
-    let y = 156; for (const o of options()) if (o.k !== 'level' && o.k !== 'style') { row(o, y, 58); y += 71; }
-    if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, P.pw - M - 240, 92, 28, 400, EMAIL.doux, 'right');
-    button(P, M, P.ph - 118, W, 74, 'Règles du match', false, () => { page = 'regles'; drawMenu(); }); P.t.update(); return;
+    titre('Préférences', () => vers(depuis)); const l = options().filter(o => o.k !== 'level' && o.k !== 'style'), h = Math.min(78, 660 / l.length); l.forEach((o, i) => ligne(o.label, o.v, v => cfg[o.k] === v, v => setOpt(o.k, v), 166 + i * h, h - 16));
+    aide('Vise un choix pour savoir ce qu’il change.', 862); if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, P.pw - M - 224, 98, 26, 400, EMAIL.doux, 'right'); return fini();
   }
   if (page === 'regles') {
-    text(g, 'Règles', M, 92, 66, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 52, 210, 76, 'Retour', false, () => { page = 'reglages'; drawMenu(); });
-    if (invite()) text(g, 'fixées par ton ami', P.pw - M - 240, 92, 28, 400, EMAIL.doux, 'right');
-    let y = 154; const ligne = (nom, v, on, fn) => { text(g, nom, M, y + 31, 32, 400, EMAIL.doux); const x0 = 410, n = v.length, bw = (P.pw - M - x0 - (n - 1) * 10) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 10), y, bw, 62, q[1], on(q[0]), () => fn(q[0]))); y += 75; };
-    const a = jeuActif(); ligne('Toutes prêtes', Object.keys(JEUX).map(k => [k, JEUX[k][0]]), k => a === k, setJeu); for (const o of LOIS) ligne(o.label, o.v, v => loi(o.k) === v, v => setOpt(o.k, v));
-    P.t.update(); return;
+    const a = jeuActif(); titre('Règles du jeu', () => vers(depuis)); if (invite()) text(g, 'fixées par ton ami', P.pw - M - 224, 98, 28, 400, EMAIL.doux, 'right');
+    ligne('Toutes prêtes', Object.keys(JEUX).map(k => [k, JEUX[k][0], JEUX[k][2]]), k => a === k, setJeu, 160, 54); LOIS.forEach((o, i) => ligne(o.label, o.v, v => loi(o.k) === v, v => setOpt(o.k, v), 226 + i * 66, 52, 400, q => [o.d, q[2]].filter(Boolean).join(' ')));
+    aide('Vise un choix pour savoir ce qu’il change.', 848); return fini();
   }
   if (page === 'tournoi' && !tournoi.on) {
-    const d = tournoi.d, joue = d && !d.fini; text(g, 'Tournoi', M, 98, 78, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 58, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
-    if (d) { const cw = W / 3; d.arbre.slice(0, 3).forEach((a, k) => a.forEach((n, i) => { const h = 520 / a.length, yy = 172 + i * h + h / 2 + (i % 2 ? -1 : 1) * Math.max(0, h / 2 - 29), sc = d.scores[k] && d.scores[k][i >> 1], moi = n === 'toi', perdu = sc && sc[i % 2] < sc[1 - i % 2]; rr(g, M + k * cw, yy - 27, cw - 26, 54, 8); g.fillStyle = moi ? EMAIL.creme : EMAIL.vert2; g.globalAlpha = perdu ? 0.45 : 1; g.fill(); text(g, moi ? 'Toi' : nomDe(n), M + k * cw + 16, yy + 2, 32, moi ? 600 : 400, moi ? EMAIL.encre : EMAIL.creme); if (sc) text(g, `${sc[i % 2]}`, M + (k + 1) * cw - 44, yy + 2, 32, 600, moi ? EMAIL.encre : EMAIL.creme, 'right'); g.globalAlpha = 1; })); }
-    else wrap(g, 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept. Les frères Leblond sont chacun dans une moitié du tableau.', M, 220, W, 42, 54, EMAIL.creme);
-    if (d && d.fini) text(g, d.fini === 'champion' ? 'Champion !' : `Vainqueur, ${nomDe(d.arbre[3][0])}`, M, 726, 40, 600, COL.mint);
-    const y2 = P.ph - 160; if (joue) button(P, M, y2, W, 104, `${TOURS[d.tour]} contre ${nomDe(tournoi.adversaire)}`, false, jouerTournoi, true);
-    else [['Facile', 0], ['Normal', 1], ['Corsé', 2]].forEach(([l, b], i) => button(P, M + i * (W + 14) / 3, y2, (W - 28) / 3, 104, l, false, () => { tournoiBase = b; tournoi.tirage(b); drawMenu(); drawDom(); }, true));
-    P.t.update(); return;
+    const d = tournoi.d, joue = d && !d.fini; titre('Tournoi', () => vers('accueil'));
+    if (d) { const cw = W / 3; d.arbre.slice(0, 3).forEach((a, k) => a.forEach((n, i) => { const H = joue ? 500 : 400, h = H / a.length, b = joue ? 54 : 44, yy = 160 + i * h + h / 2 + (i % 2 ? -1 : 1) * Math.max(0, h / 2 - b / 2 - 2), sc = d.scores[k] && d.scores[k][i >> 1], moi = n === 'toi', perdu = sc && sc[i % 2] < sc[1 - i % 2]; rr(g, M + k * cw, yy - b / 2, cw - 26, b, 8); g.globalAlpha = perdu ? 0.45 : 1; g.fillStyle = EMAIL.vert2; g.fill(); if (moi) { g.lineWidth = 4; g.strokeStyle = COL.mint; g.stroke(); } const c = moi ? COL.mint : EMAIL.creme; text(g, moi ? 'Toi' : nomDe(n), M + k * cw + 16, yy + 2, 30, moi ? 600 : 400, c); if (sc) text(g, `${sc[i % 2]}`, M + (k + 1) * cw - 44, yy + 2, 30, 600, c, 'right'); g.globalAlpha = 1; })); }
+    else wrap(g, 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept. Les frères Leblond sont chacun dans une moitié du tableau.', M, 210, W, 40, 52, EMAIL.creme);
+    if (!joue) ligne('Difficulté', DIFFICULTES, b => b === tournoiBase, b => { tournoiBase = b; drawMenu(); drawDom(); }, 592, 66, 330);
+    action(joue ? `Jouer ${MANCHES[d.tour]} contre ${nomDe(tournoi.adversaire)}` : d ? 'Commencer un nouveau tournoi' : 'Commencer le tournoi', () => { if (joue) return jouerTournoi(); tournoi.tirage(tournoiBase); drawMenu(); drawDom(); }); barre(); return fini();
   }
   if (page === 'ateliers' && !atelier.on) {
-    text(g, 'Entraînement', M, 98, 78, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 58, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
-    let y = 176; for (const [k, d] of Object.entries(GESTES)) { button(P, M, y, W - 170, 112, d.nom, false, () => entrainer(k), false, d.but); const b = atelier.best[k]; text(g, b ? `${b}/10` : '–', P.pw - M, y + 56, 54, 400, b ? COL.mint : EMAIL.doux, 'right', AFFICHE); y += 126; }
-    button(P, M, y + 4, W, 82, 'Revoir le guide de départ', false, () => guide(finAtelier)); P.t.update(); return;
+    titre('Entraînement', () => vers('accueil')); text(g, 'Choisis un geste, il démarre tout de suite. Dix essais.', M, 172, 32, 400, EMAIL.doux);
+    let y = 210; for (const [k, d] of Object.entries(GESTES)) { button(P, M, y, W - 150, 102, d.nom, false, () => entrainer(k), false, d.but); const b = atelier.best[k]; text(g, b ? `${b}/10` : '–', P.pw - M, y + 52, 50, 400, b ? COL.mint : EMAIL.doux, 'right', AFFICHE); y += 114; }
+    button(P, M, y + 4, W, 58, 'Revoir le guide de départ', false, () => guide(finAtelier)); return fini();
   }
   if (atelier.on) {
-    const a = atelier, list = Object.keys(GESTES), suite = list[(list.indexOf(a.k) + 1) % list.length];
-    text(g, a.over ? `${a.ok} sur 10` : a.d.nom, M, 100, 84, 400, EMAIL.creme, 'left', AFFICHE);
-    wrap(g, a.over ? (a.record ? 'Ton meilleur score sur ce geste.' : `Ton meilleur score : ${a.best[a.k] || a.ok} sur 10.`) : a.d.but, M, 190, W, 44, 54, EMAIL.creme); wrap(g, a.d.ar, M, 320, W, 40, 50, EMAIL.doux);
-    const y2 = P.ph - 160; if (a.guide) { button(P, M, y2, 420, 104, 'Reprendre', false, () => play(true), true); button(P, M + 434, y2, 420, 104, 'Passer le guide', false, () => { hidePanel(); state = 'jeu'; atelier.skip(); }); }
-    else { if (a.over) button(P, M, y2, 330, 104, 'Recommencer', false, () => entrainer(a.k), true); else button(P, M, y2, 330, 104, 'Reprendre', false, () => play(true), true); button(P, M + 344, y2, 380, 104, 'Suivant : ' + GESTES[suite].nom, false, () => entrainer(suite)); button(P, M + 738, y2, W - 738, 104, 'Terminer', false, finAtelier); }
-    P.t.update(); return;
+    const a = atelier, list = Object.keys(GESTES), suite = list[(list.indexOf(a.k) + 1) % list.length]; titre(a.over ? `${a.ok} sur 10` : a.d.nom);
+    wrap(g, a.over ? (a.record ? 'Ton meilleur score sur ce geste.' : `Ton meilleur score est ${a.best[a.k] || a.ok} sur 10.`) : a.d.but, M, 200, W, 44, 54, EMAIL.creme); wrap(g, a.d.ar, M, 330, W, 40, 50, EMAIL.doux);
+    if (a.guide) { action('Reprendre', () => play(true)); button(P, M, 826, W, 80, 'Passer le guide', false, () => { hidePanel(); state = 'jeu'; atelier.skip(); }); }
+    else { action(a.over ? 'Recommencer' : 'Reprendre', () => a.over ? entrainer(a.k) : play(true)); button(P, M, 826, W / 2 - 8, 80, 'Suivant : ' + GESTES[suite].nom, false, () => entrainer(suite)); button(P, M + W / 2 + 8, 826, W / 2 - 8, 80, 'Terminer', false, finAtelier); }
+    return fini();
   }
-  const title = over !== null ? fin() : fresh ? (net.on ? 'Table ' + net.code : 'Babyfoot') : 'Pause';
-  text(g, title, M, 98, 78, 400, EMAIL.creme, 'left', AFFICHE);
-  let y = 180; const [cA, cB] = sides();
-  if (net.on || !fresh || over !== null) { // les deux camps, avec le score
-    const w = (W - 14) / 2, h = eq() ? 190 : net.on ? 270 : 170, mid = y + h / 2;
-    [[cA, eq() ? (net.poste ? 'Toi, devant' : 'Toi, derrière') : 'Toi', match.score[0], 'Lance quand tu veux'], [eq() ? cA : cB, eq() ? (net.poste ? 'Ton ami, derrière' : 'Ton ami, devant') : who(), match.score[1], net.cut ? 'Liaison coupée' : net.peerReady ? 'Prêt, il t’attend' : 'S’installe']].forEach((t, i) => {
-      const x = M + i * (w + 14); rr(g, x, y, w, h, 12); g.fillStyle = t[0]; g.fill(); text(g, t[1], x + 32, net.on ? mid - 34 : mid, eq() ? 50 : t[1].length > 8 ? 48 : 62, 400, EMAIL.creme, 'left', AFFICHE);
-      if (net.on) { g.beginPath(); g.arc(x + 44, mid + 46, 10, 0, 7); g.lineWidth = 3; g.strokeStyle = g.fillStyle = EMAIL.creme; i && net.peerReady ? g.fill() : g.stroke(); text(g, t[3], x + 68, mid + 48, 36); }
-      if (!eq() && (!net.on || match.state !== 'idle')) text(g, `${t[2]}`, x + w - 36, mid + 6, 130, 400, EMAIL.creme, 'right', AFFICHE);
-    });
-    y += h + 32;
+  // choisir : d'abord comment jouer, puis contre qui
+  if (libre && (page === 'accueil' || page === 'menu' && vue !== 'solo')) {
+    page = 'accueil'; titre('Babyfoot'); text(g, 'Comment veux-tu jouer ?', M, 178, 38, 400, EMAIL.doux); const w = (W - 20) / 2, d = tournoi.d;
+    [['Contre un bot', 'six adversaires, quatre niveaux', () => vers('solo')], ['Tournoi', d && !d.fini ? `en cours, ${TOURS[d.tour].toLowerCase()}` : 'huit joueurs, trois tours', () => vers('tournoi')], ['Entraînement', 'cinq gestes à travailler', () => vers('ateliers')], ['À deux', 'retour à la page pour inviter un ami', () => { vue = 'duo'; xr.baseExperience.exitXRAsync(); }]].forEach((q, i) => button(P, M + (i % 2) * (w + 20), 226 + (i >> 1) * 214, w, 194, q[0], false, q[2], false, q[1]));
+    if (memo.vu) text(g, 'La table a retrouvé sa place.', M, 700, 32, 400, EMAIL.doux); barre(); return fini();
   }
-  if (eq() && match.state !== 'idle') { text(g, `Vous ${match.score[0]}, ${foe()} ${match.score[1]}`, M, y + 14, 50, 600, COL.mint); y += 66; }
-  if (verdict()) { text(g, verdict(), M, y + 14, 40, 400, EMAIL.creme); y += 62; }
+  if (libre) {
+    page = 'solo'; titre('Contre un bot', () => vers('accueil')); const o = opt('style'), bw = (W - 32) / 3; o.v.forEach((v, i) => button(P, M + (i % 3) * (bw + 16), 170 + (i / 3 | 0) * 146, bw, 128, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2]));
+    ligne('Niveau', opt('level').v, v => cfg.level === v, v => setOpt('level', v), 482, 72, 250); aide(opt('level').v[cfg.level][2], 596); text(g, DUREE(), M, 640, 30, 400, EMAIL.doux); action(`Jouer contre ${who()}`, () => play(false)); barre(); return fini();
+  }
+  if (page === 'formule' && net.on && net.host) {
+    titre('La partie', () => vers('menu')); ligne('Vous jouez', FORMULES, v => net.equipe === v, v => setEquipe(v), 190, 84, 330); if (eq()) { ligne('En face', Object.entries(PAIRES).map(q => [q[0], q[1].v]), v => net.paire === v, v => setEquipe(true, v), 300, 84, 330); ligne('Niveau', opt('level').v, v => cfg.level === v, v => setOpt('level', v), 410, 84, 330); }
+    aide(eq() ? 'Vous êtes du même côté, contre deux bots.' : 'Chacun son côté, avec toutes ses barres.', 560); action('C’est bon', () => vers('menu')); return fini();
+  }
+  // salon à deux, pause et fin de match
+  page = 'menu'; titre(over !== null ? fin() : net.on && match.state === 'idle' ? 'Table ' + net.code : tournoi.on ? tournoi.nom : 'Pause');
+  let y = 170; const [cA, cB] = sides(), w = (W - 14) / 2, h = net.on ? 180 : 150, mid = y + h / 2;
+  [[cA, eq() ? (net.poste ? 'Toi, devant' : 'Toi, derrière') : 'Toi', match.score[0], 'Lance quand tu veux'], [eq() ? cA : cB, eq() ? (net.poste ? 'Ton ami, derrière' : 'Ton ami, devant') : who(), match.score[1], net.cut ? 'Liaison coupée' : net.peerReady ? 'Prêt, il t’attend' : 'Pas encore prêt']].forEach((t, i) => {
+    const x = M + i * (w + 14); rr(g, x, y, w, h, 12); g.fillStyle = t[0]; g.fill(); text(g, t[1], x + 32, net.on ? mid - 28 : mid, eq() ? 50 : t[1].length > 8 ? 48 : 62, 400, EMAIL.creme, 'left', AFFICHE);
+    if (net.on) { g.beginPath(); g.arc(x + 44, mid + 42, 10, 0, 7); g.lineWidth = 3; g.strokeStyle = g.fillStyle = EMAIL.creme; i && net.peerReady ? g.fill() : g.stroke(); text(g, t[3], x + 68, mid + 44, 34); }
+    if (!eq() && (!net.on || match.state !== 'idle')) text(g, `${t[2]}`, x + w - 36, mid + 6, 120, 400, EMAIL.creme, 'right', AFFICHE);
+  });
+  y += h + 34;
+  if (eq() && match.state !== 'idle') { text(g, `Vous ${match.score[0]}, ${foe()} ${match.score[1]}`, M, y + 10, 48, 600, COL.mint); y += 62; }
+  if (verdict()) { text(g, verdict(), M, y + 10, 38, 400, EMAIL.creme); y += 56; }
+  const deux = (a, b) => { const l = [a, b].filter(Boolean), lw = (W - (l.length - 1) * 14) / l.length; l.forEach((q, i) => button(P, M + i * (lw + 14), 596, lw, 70, q[0], false, q[1])); };
+  const change = () => { over = null; match.stop(); vers('solo'); drawDom(); }, partie = net.on && net.host && ['idle', 'over'].includes(match.state) ? ['Changer la partie', () => vers('formule')] : null, places = eq() ? ['Échanger vos places', changerPlaces] : null;
   if (over !== null) { // bilan du match
-    for (const [l, v] of bilan()) { text(g, l, M, y + 26, 36, 400, EMAIL.doux); text(g, v, P.pw - M, y + 26, 40, 600, EMAIL.creme, 'right'); g.fillStyle = EMAIL.filet; g.fillRect(M, y + 54, W, 1.5); y += 66; }
-    if (carnet.beau) button(P, M, y + 6, W, 78, 'Revoir le plus beau but', false, () => beauBut(toMenu));
-  } else if (tournoi.on) { text(g, `${tournoi.nom} contre ${who()}, en ${tournoi.but}.`, M, y + 30, 44); }
-  else if (!net.on) {
-    const o = opt('style'), bw = (W - 14) / 2, bh = fresh && over === null ? 106 : 82; o.v.forEach((v, i) => button(P, M + (i % 2) * (bw + 14), y + (i >> 1) * (bh + 14), bw, bh, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2])); y += bh * 3 + 46;
-    row(opt('level'), y, 70); y += 84;
-    if (fresh && over === null) { button(P, M, y, W, 74, tournoi.d && !tournoi.d.fini ? `Tournoi, ${TOURS[tournoi.d.tour].toLowerCase()}` : 'Tournoi', false, () => { page = 'tournoi'; drawMenu(); }); y += 92; text(g, memo.vu ? 'Table retrouvée à sa place. Pour jouer à deux, quitte l’AR.' : 'Pour jouer à deux, quitte l’AR et choisis « Jouer à deux » sur la page.', M, y + 16, 28, 400, EMAIL.doux); }
-  } else if (net.host && fresh || eq()) {
-    const seg = (nom, v, on, fn) => { text(g, nom, M, y + 32, 32, 400, EMAIL.doux); const x0 = 330, n = v.length, bw = (P.pw - M - x0 - (n - 1) * 10) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 10), y, bw, 64, q[1], on === q[0], () => fn(q[0]))); y += 76; };
-    if (net.host && fresh) { seg('Vous jouez', [[false, 'L’un contre l’autre'], [true, 'Ensemble, à 2 contre 2']], net.equipe, v => setEquipe(v)); if (eq()) seg('En face', Object.entries(PAIRES).map(q => [q[0], q[1].v]), net.paire, v => setEquipe(true, v)); }
-    if (eq() && net.host) seg('Niveau', opt('level').v, cfg.level, v => setOpt('level', v)); if (eq()) button(P, M, y, W, 68, 'Échanger vos places', false, changerPlaces); else text(g, 'La partie démarre quand vous êtes prêts tous les deux.', M, y + 30, 36, 400, EMAIL.doux);
-  } else { text(g, `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`, M, y + 40, 42); text(g, voix.err ? 'Micro refusé. Quitte l’AR pour l’autoriser, puis reviens.' : 'La partie démarre quand vous êtes prêts tous les deux.', M, y + 98, 38, 400, EMAIL.doux); }
-  y = P.ph - 160; const go = net.on ? 'Je suis prêt' : over !== null ? (tournoi.on ? 'Voir le tableau' : 'Revanche') : fresh ? 'Jouer' : 'Reprendre';
-  const gw = 300; button(P, M, y, gw, 104, go, false, () => tournoi.on && over !== null ? voirTableau() : play(!fresh), true);
-  let x = M + gw + 14; const small = [...(!net.on && fresh && !tournoi.on ? [['S’entraîner', 180, () => { page = 'ateliers'; drawMenu(); }]] : []), ...(net.on ? [[voix.mic ? 'Micro ouvert' : 'Micro coupé', 196, () => voix.toggle()]] : fresh ? [] : tournoi.on ? [['Abandonner', 196, voirTableau]] : [['Recommencer', 196, () => play(false)]]), ['Réglages', 156, () => { page = 'reglages'; drawMenu(); }], ['Déplacer la table', 246, () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]];
-  for (const [l, w, f] of small) { const ww = w || P.pw - M - x; button(P, x, y, ww, 104, l, false, f); x += ww + 12; }
-  P.t.update();
+    for (const [l, v] of bilan().slice(0, net.on ? 3 : 4)) { text(g, l, M, y + 18, 34, 400, EMAIL.doux); text(g, v, P.pw - M, y + 18, 38, 600, EMAIL.creme, 'right'); g.fillStyle = EMAIL.filet; g.fillRect(M, y + 42, W, 1.5); y += 54; }
+    deux(carnet.beau && ['Revoir le plus beau but', () => beauBut(toMenu)], net.on ? partie : !tournoi.on && ['Changer d’adversaire', change]);
+    action(tournoi.on ? 'Voir le tableau' : 'Revanche', () => tournoi.on ? voirTableau() : play(false));
+  } else if (net.on) {
+    wrap(g, match.state !== 'idle' ? 'La partie reprend quand vous êtes prêts tous les deux.' : `${eq() ? `Vous jouez ensemble contre ${foe()}.` : `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`} ${abrege()} La partie démarre quand vous êtes prêts tous les deux.`, M, y + 10, W, 34, 44, EMAIL.doux); if (voix.err) text(g, 'Micro refusé. Quitte l’AR pour l’autoriser.', M, 560, 32, 400, COL.rose);
+    deux(places, partie); action('Je suis prêt', () => play(match.state !== 'idle'));
+  } else {
+    wrap(g, tournoi.on ? `Contre ${who()}, en ${tournoi.but}.` : `Contre ${who()}, niveau ${opt('level').v[cfg.level][1]}. ${DUREE()}`, M, y + 10, W, 38, 48, EMAIL.doux);
+    tournoi.on ? deux(['Quitter le match', voirTableau]) : deux(['Recommencer', () => play(false)], ['Changer d’adversaire', change]); action('Reprendre', () => play(true));
+  }
+  barre(); fini();
 }
 function drawPlacement() {
   const P = panel, g = P.g, M = 60, W = P.pw - M * 2; backdrop(P);
@@ -2543,8 +2563,8 @@ function duoDom() {
   $('libre').hidden = $('venir').hidden = cadre || net.on || ['ouverture', 'attente', 'recherche'].includes(s);
   $('ticket').hidden = $('copier').hidden = net.on || !wait; $('lecode').textContent = net.code; $('places').hidden = !net.on;
   $('p-moi').textContent = !eq() ? 'Toi' : net.poste ? 'Toi, devant' : 'Toi, derrière'; $('p-ami').textContent = !eq() ? 'Ton ami' : net.poste ? 'Ami, derrière' : 'Ami, devant';
-  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : net.apprend ? 'Découvre les gestes' : match.state === 'over' ? 'Pas encore prêt' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
-  $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `${eq() ? `Vous jouez ensemble contre ${foe()}. Tu es ${net.poste ? 'devant, avec les demis et les avants' : 'derrière, avec le gardien et les arrières'}.` : `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`} La partie démarre quand vous êtes prêts tous les deux. ${abrege()}` : '')
+  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : net.apprend ? 'Découvre les gestes' : match.state === 'over' ? 'Pas encore prêt' : 'Pas encore prêt') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
+  $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `${eq() ? `Vous jouez ensemble contre ${foe()}. Tu es ${net.poste ? 'devant, avec les demis et les avants' : 'derrière, avec le gardien et les arrières'}.` : `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`} ${abrege()} La partie démarre quand vous êtes prêts tous les deux.` : '')
     : s === 'ouverture' ? 'On prépare la table…' : wait ? net.note || 'Garde cette page ouverte. Dès qu’il arrive, tu pourras lancer la partie.' : s === 'recherche' ? `On cherche la table ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami a quitté la table.' : '';
 }
 let nouvelle = 0;
@@ -2583,21 +2603,29 @@ async function enterAR() {
 }
 
 /* ---------- page 2D ---------- */
-const lois = () => { const a = jeuActif(), no = invite() ? ' disabled' : '', bt = (id, on, t) => `<button type="button" id="${id}" aria-pressed="${on}"${no}>${t}</button>`; return `<fieldset><legend>Règles toutes prêtes</legend><div>${Object.keys(JEUX).map(k => bt('j-' + k, a === k, JEUX[k][0])).join('')}</div></fieldset>` + LOIS.map(o => { const s = o.v.find(v => v[0] === loi(o.k)); return `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => bt(`l-${o.k}-${i}`, v === s, v[1])).join('')}</div><p class="dit">${[o.d, s && s[2]].filter(Boolean).join(' ')}</p></fieldset>`; }).join(''); };
-const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => `<button type="button" id="o-${o.k}-${i}" aria-pressed="${cfg[o.k] === v[0]}">${v[1]}</button>`).join('')}</div></fieldset>`;
-const segm = (nom, id, v, on) => `<fieldset><legend>${nom}</legend><div>${v.map((q, i) => `<button type="button" id="${id}-${i}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div></fieldset>`;
+const pastille = (id, on, nom, sub = '', no = '') => `<button type="button" id="${id}" aria-pressed="${on}"${no}>${sub ? `<b>${nom}</b><span>${sub}</span>` : nom}</button>`;
+const segm = (nom, id, v, on, no = '') => { const s = v.find(q => q[0] === on); return `<fieldset><legend>${nom}</legend><div>${v.map((q, i) => pastille(`${id}-${i}`, q === s, q[1], '', no)).join('')}</div>${s && s[2] ? `<p class="dit">${s[2]}</p>` : ''}</fieldset>`; };
+const segment = o => o.v[0][0] === true // un oui ou non devient un interrupteur
+  ? `<button type="button" role="switch" class="inter" id="o-${o.k}" aria-checked="${cfg[o.k]}"><span><b>${o.label}</b><small>${o.v[0][2]}</small></span><i></i></button>` : segm(o.label, 'o-' + o.k, o.v, cfg[o.k]);
+let loiOuverte = '', partieOuverte = false;
+function lois() { // des règles toutes prêtes, puis le détail, une règle à la fois
+  const a = jeuActif(), no = invite() ? ' disabled' : '';
+  return `<fieldset><legend>${a ? 'Choisis des règles toutes prêtes' : 'Tu as réglé tes propres règles. Ou choisis des règles toutes prêtes'}</legend><div class="cartes une">${Object.keys(JEUX).map(k => pastille('j-' + k, a === k, JEUX[k][0], JEUX[k][2], no)).join('')}</div></fieldset><h2>Règle par règle</h2><div class="liste">${LOIS.map(o => { const s = o.v.find(v => v[0] === loi(o.k)), ouvre = loiOuverte === o.k; return `<div><button type="button" class="ligne" id="r-${o.k}" aria-expanded="${ouvre}"><span>${o.label}</span><b>${s ? s[1] : ''}</b></button>${ouvre ? `<fieldset><div>${o.v.map((v, i) => pastille(`l-${o.k}-${i}`, v === s, v[1], '', no)).join('')}</div><p class="dit">${[o.d, s && s[2]].filter(Boolean).join(' ')}</p></fieldset>` : ''}</div>`; }).join('')}</div>`;
+}
 function formule() { // à deux : l'un contre l'autre, ou ensemble
-  const calme = ['idle', 'over'].includes(match.state) || !net.on, hote = !net.on ? !cadre && !['recherche'].includes(net.status) : net.host; let h = '';
-  if (hote && calme) { h += segm('Vous jouez', 'f-eq', [[false, 'L’un contre l’autre'], [true, 'À 2 contre 2']], cfg.equipe); if (cfg.equipe && net.on) h += segm('En face', 'f-pr', Object.entries(PAIRES).map(q => [q[0], q[1].v]), cfg.paire) + segm('Niveau', 'f-nv', OPTIONS[0].v, cfg.level); }
-  if (eq()) h = `<button type="button" id="f-place">Échanger vos places</button>` + h; $('formule').innerHTML = h;
+  const cartes = () => `<div class="cartes" role="group" aria-label="Vous jouez">${FORMULES.map((q, i) => pastille(`f-eq-${i}`, cfg.equipe === q[0], q[1], q[2])).join('')}</div>`, calme = ['idle', 'over'].includes(match.state), hote = net.on && net.host && calme;
+  $('formule0').innerHTML = !net.on ? cartes() : '';
+  let h = eq() ? `<button type="button" id="f-place">Échanger vos places</button>` : '';
+  if (hote) h += `<div class="liste"><div><button type="button" class="ligne" id="f-ouvre" aria-expanded="${partieOuverte}"><span>${net.equipe ? '2 contre 2' : 'L’un contre l’autre'}</span><b>${net.equipe ? paire().nom : 'Modifier'}</b></button>${partieOuverte ? `<div class="dedans">${cartes()}${net.equipe ? segm('En face', 'f-pr', Object.entries(PAIRES).map(q => [q[0], q[1].v]), cfg.paire) + segm('Niveau', 'f-nv', OPTIONS[0].v, cfg.level) : ''}</div>` : ''}</div></div>`;
+  $('formule').innerHTML = h;
   const lie = (id, v, fn) => v.forEach((q, i) => { const b = $(`${id}-${i}`); if (b) b.onclick = () => { fn(q[0]); const c = $(`${id}-${i}`); if (c) c.focus({ preventScroll: true }); }; });
-  lie('f-eq', [[false], [true]], v => setEquipe(v)); lie('f-pr', Object.entries(PAIRES), v => setEquipe(true, v)); lie('f-nv', OPTIONS[0].v, v => setOpt('level', v)); if ($('f-place')) $('f-place').onclick = changerPlaces;
+  lie('f-eq', FORMULES, v => setEquipe(v)); lie('f-pr', Object.entries(PAIRES), v => setEquipe(true, v)); lie('f-nv', OPTIONS[0].v, v => setOpt('level', v)); if ($('f-place')) $('f-place').onclick = changerPlaces; if ($('f-ouvre')) $('f-ouvre').onclick = () => { partieOuverte = !partieOuverte; formule(); $('f-ouvre').focus({ preventScroll: true }); };
 }
 function tableau() { // le tableau du tournoi
   const d = tournoi.d, joue = d && !d.fini; $('t-texte').textContent = !d ? 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept. Les frères Leblond sont chacun dans une moitié du tableau.' : d.fini === 'champion' ? 'Tu as gagné le tournoi, la tournée est pour toi.' : d.fini ? `Tu es éliminé. Victoire de ${nomDe(d.arbre[3][0])}.` : `${TOURS[d.tour]} contre ${nomDe(tournoi.adversaire)}, en ${tournoi.cible}.`;
   $('t-titres').textContent = tournoi.titres ? `${tournoi.titres} tournoi${tournoi.titres > 1 ? 's' : ''} gagné${tournoi.titres > 1 ? 's' : ''}` : ''; $('t-arbre').hidden = !d;
   if (d) $('t-arbre').innerHTML = d.arbre.slice(0, 3).map((a, k) => `<div>${Array.from({ length: a.length / 2 }, (_, m) => `<div class="m">${[0, 1].map(i => { const n = a[m * 2 + i], sc = d.scores[k] && d.scores[k][m]; return `<p class="${n === 'toi' ? 'toi ' : ''}${sc && sc[i] < sc[1 - i] ? 'perdu' : ''}"><span>${n === 'toi' ? 'Toi' : nomDe(n).replace('Bro ', '')}</span><b>${sc ? sc[i] : ''}</b></p>`; }).join('')}</div>`).join('')}</div>`).join('');
-  $('t-niveau').innerHTML = joue ? '' : segm('Niveau', 'tn', [[0, 'Facile'], [1, 'Normal'], [2, 'Corsé']], tournoiBase); if (!joue) [0, 1, 2].forEach(i => { $('tn-' + i).onclick = () => { tournoiBase = i; drawDom(); $('tn-' + i).focus(); }; });
+  $('t-niveau').innerHTML = joue ? '' : segm('Difficulté', 'tn', DIFFICULTES, tournoiBase); if (!joue) [0, 1, 2].forEach(i => { $('tn-' + i).onclick = () => { tournoiBase = i; drawDom(); $('tn-' + i).focus(); }; });
   $('t-neuf').hidden = !joue || !d.scores.length;
 }
 function drawDom() {
@@ -2612,19 +2640,22 @@ function drawDom() {
   $('gestes').innerHTML = ordre.map(k => `<button type="button" data-g="${k}" aria-pressed="${k === geste}"><b>${GESTES[k].nom}</b><span>${GESTES[k].but}</span><em>${A.best[k] ? A.best[k] + '/10' : '–'}</em></button>`).join('');
   for (const b of $('gestes').children) b.onclick = () => { geste = b.dataset.g; drawDom(); };
   if (e === 'exercice') { const n = ordre[(ordre.indexOf(A.k) + 1) % ordre.length]; $('x-texte').textContent = A.over ? (A.record ? 'C’est ton meilleur score sur ce geste.' : `Ton meilleur score est ${A.best[A.k] || A.ok} sur 10.`) : A.d.but; $('x-aide').textContent = astuce(); $('x-go').textContent = A.over ? 'Recommencer' : 'Reprendre'; $('x-go').onclick = () => A.over ? entrainer(A.k) : play(true); $('x-suite').hidden = !!A.guide; $('x-suite').textContent = 'Suivant : ' + (GESTES[n] ? GESTES[n].nom : ''); $('x-suite').onclick = () => entrainer(n); $('x-fin').textContent = A.guide ? 'Passer le guide' : 'Terminer'; $('x-fin').onclick = () => A.guide ? (state = 'jeu', A.skip()) : finAtelier(); }
-  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Règles' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Jouer seul' : e === 'duo' ? (net.on ? (over !== null ? fin() : deb ? 'Table ' + net.code : 'Pause') : 'Jouer à deux') : e === 'pause' ? (over !== null ? fin() : tournoi.on ? tournoi.nom : 'Pause') : e === 'tournoi' ? 'Tournoi' : 'Babyfoot';
-  $('sous').textContent = e === 'accueil' ? (arOk ? DUREE() + ' Prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? DUREE() + ' Pour jouer en AR, ouvre cette page dans un casque Quest.' : DUREE() + ' L’AR demande une adresse en https.') : verdict() && e === 'pause' ? verdict() : fanny() && (e === 'pause' || e === 'duo') ? fanny() : e === 'regles' && invite() ? 'C’est ton ami qui fixe les règles.' : e === 'duo' && !net.on && !net.status ? 'Deux casques, ou un casque et un écran.' : '';
+  $('titre').textContent = e === 'reglages' ? 'Préférences' : e === 'regles' ? 'Règles du jeu' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Contre un bot' : e === 'duo' ? (net.on ? (over !== null ? fin() : deb ? 'Table ' + net.code : 'Pause') : 'À deux') : e === 'pause' ? (over !== null ? fin() : tournoi.on ? tournoi.nom : 'Pause') : e === 'tournoi' ? 'Tournoi' : 'Babyfoot';
+  $('sous').textContent = e === 'accueil' ? 'Comment veux-tu jouer ?' : verdict() && e === 'pause' ? verdict() : fanny() && (e === 'pause' || e === 'duo') ? fanny() : e === 'regles' && invite() ? 'C’est ton ami qui fixe les règles.' : e === 'duo' && !net.on && !net.status ? 'Chacun son appareil, casque, téléphone ou ordinateur.' : e === 'atelier' ? 'Choisis un geste. Dix essais, et le jeu compte tes réussites.' : '';
+  $('note').textContent = e !== 'accueil' ? '' : arOk ? 'En AR, prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? 'Pour jouer en AR, ouvre cette page dans un casque Quest.' : 'L’AR demande une adresse en https.';
+  { const d = tournoi.d; $('m-tournoi').textContent = d && !d.fini ? `en cours, ${TOURS[d.tour].toLowerCase()} contre ${nomDe(tournoi.adversaire)}` : 'huit joueurs, trois tours'; }
+  { const n = OPTIONS[0].v[cfg.level]; $('recap').textContent = e === 'solo' ? DUREE() : e === 'pause' && over === null ? (tournoi.on ? `Contre ${who()}, en ${tournoi.but}.` : `Contre ${who()}, niveau ${n[1]}. ${DUREE()}`) : ''; }
   $('sous').hidden = !$('sous').textContent; $('arriere').hidden = !(annexe() || (!net.on && !menu && (e === 'solo' || e === 'duo' || e === 'atelier' || e === 'tournoi') && !['ouverture', 'attente', 'recherche'].includes(net.status)));
-  $('habitues').innerHTML = opt('style').v.map((v, i) => `<button type="button" id="o-style-${i}" aria-pressed="${cfg.style === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join('');
-  $('o-solo').innerHTML = segment(opt('level')); $('options').innerHTML = options().filter(o => !o.xr && o.k !== 'level' && o.k !== 'style').map(segment).join('');
-  $('regles').innerHTML = e === 'regles' ? lois() : ''; if (e === 'regles') { for (const k in JEUX) $('j-' + k).onclick = () => { setJeu(k); $('j-' + k).focus(); }; for (const o of LOIS) o.v.forEach((v, i) => { const id = `l-${o.k}-${i}`; $(id).onclick = () => { setOpt(o.k, v[0]); $(id).focus({ preventScroll: true }); }; }); }
+  $('habitues').innerHTML = opt('style').v.map((v, i) => pastille(`o-style-${i}`, cfg.style === v[0], v[1], v[2])).join('');
+  $('o-solo').innerHTML = segment(opt('level')); { const l = options().filter(o => !o.xr && (arOk || !o.casque)); $('options').innerHTML = GROUPES.map(([n, ks]) => { const q = l.filter(o => ks.includes(o.k)); return q.length ? `<h2>${n}</h2>${q.map(segment).join('')}` : ''; }).join(''); for (const o of l) if (o.v[0][0] === true) $('o-' + o.k).onclick = () => { setOpt(o.k, !cfg[o.k]); $('o-' + o.k).focus({ preventScroll: true }); }; }
+  $('regles').innerHTML = e === 'regles' ? lois() : ''; if (e === 'regles') { for (const o of LOIS) $('r-' + o.k).onclick = () => { loiOuverte = loiOuverte === o.k ? '' : o.k; drawDom(); $('r-' + o.k).focus({ preventScroll: true }); }; for (const k in JEUX) $('j-' + k).onclick = () => { setJeu(k); $('j-' + k).focus(); }; for (const o of LOIS) o.v.forEach((v, i) => { const id = `l-${o.k}-${i}`; if ($(id)) $(id).onclick = () => { setOpt(o.k, v[0]); $(id).focus({ preventScroll: true }); }; }); }
   for (const o of OPTIONS) o.v.forEach((v, i) => { const id = `o-${o.k}-${i}`, b = $(id); if (b) b.onclick = () => { setOpt(o.k, v[0]); $(id).focus(); }; });
   duoDom(); formule(); tableau(); $('moi1').textContent = $('moi2').textContent = Moi();
   const jouer = e === 'atelier' || e === 'tournoi' || e === 'solo' || e === 'pause' || (e === 'duo' && net.on), reprise = menu && over === null && !deb; document.querySelector('.go').hidden = !jouer;
-  $('ar').hidden = !arOk || TF; $('essai').textContent = TF ? 'Voir le tableau' : e === 'tournoi' ? 'Jouer sur cet écran' : e === 'atelier' ? 'Commencer sur cet écran' : fini ? 'Revanche sur cet écran' : reprise ? 'Reprendre sur cet écran' : 'Jouer sur cet écran'; $('ar').textContent = e === 'tournoi' ? 'Jouer en AR' : e === 'atelier' ? 'Commencer en AR' : fini ? 'Revanche en AR' : reprise ? 'Reprendre en AR' : 'Jouer en AR';
+  $('ar').hidden = !arOk || TF; $('essai').textContent = TF ? 'Voir le tableau' : (() => { const t = tournoi.d && !tournoi.d.fini, a = arOk ? ' sur cet écran' : ''; return e === 'tournoi' ? (t ? `Jouer ${MANCHES[tournoi.d.tour]}${a}` : `Commencer${a || ' le tournoi'}`) : e === 'atelier' ? 'Commencer' + a : fini ? 'Revanche' + a : reprise ? 'Reprendre' + a : e === 'duo' ? 'Je suis prêt' + (a && ', sur cet écran') : a ? 'Jouer' + a : `Jouer contre ${nomDe(cfg.style)}`; })(); $('ar').textContent = e === 'tournoi' ? (tournoi.d && !tournoi.d.fini ? `Jouer ${MANCHES[tournoi.d.tour]} en AR` : 'Commencer en AR') : e === 'atelier' ? 'Commencer en AR' : fini ? 'Revanche en AR' : reprise ? 'Reprendre en AR' : 'Jouer en AR';
   const f = !arOk || (menu && !net.on); $('essai').classList.toggle('fort', f); $('ar').classList.toggle('fort', !f); if (f) $('essai').after($('ar')); else $('ar').after($('essai'));
   $('b-moi').textContent = match.score[0]; $('b-lui').textContent = match.score[1]; $('b-nom').textContent = $('nb').textContent = who();
-  $('regler').hidden = e === 'reglages' || e === 'exercice'; $('lois').hidden = e === 'regles' || e === 'exercice' || e === 'atelier'; $('changer').hidden = !(e === 'pause' && over !== null) || tournoi.on; $('relire').hidden = e !== 'atelier'; $('retour').hidden = !(e === 'pause') || TF; $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
+  $('regler').hidden = e === 'reglages' || e === 'exercice'; $('lois').hidden = e === 'regles' || e === 'exercice' || e === 'atelier' || e === 'reglages'; if (e === 'regles') $('regler').hidden = true; $('changer').hidden = !(e === 'pause' && over !== null) || tournoi.on; $('relire').hidden = e !== 'atelier'; $('retour').hidden = !(e === 'pause') || TF; $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
 }
 $('v-solo').onclick = () => aller('solo'); $('v-duo').onclick = () => { if (net.status === 'parti' || net.status === 'erreur') net.status = ''; aller('duo'); }; $('regler').onclick = () => aller('reglages'); $('lois').onclick = () => aller('regles');
 $('arriere').onclick = () => { if (annexe()) { vue = avant; } else { vue = 'accueil'; net.status = ''; } drawDom(); };
