@@ -30,7 +30,8 @@ fieldset button[aria-pressed=true]{background:#e9f7f1;color:#10161a;font-weight:
 #jeu{position:fixed;inset:0 0 auto;display:none;justify-content:space-between;align-items:start;padding:14px 16px;pointer-events:none}
 #jeu button{pointer-events:auto}
 #marque{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px #000}
-#marque i{font-style:normal;color:#ff8a92}#marque b{color:#8db4ff}
+#marque i{font-style:normal;color:#ff8a92}#marque b{color:#8db4ff}.bleu #marque i{color:#8db4ff}.bleu #marque b{color:#ff8a92}
+#mesure{display:block;font-size:13px;color:var(--doux);text-shadow:0 1px 4px #000;font-variant-numeric:tabular-nums}
 #aide{position:fixed;left:0;right:0;bottom:16px;text-align:center;color:var(--doux);font-size:15px;padding:0 16px;display:none;pointer-events:none}
 #annonce{position:fixed;left:0;right:0;top:72px;text-align:center;font-size:clamp(22px,5vw,34px);font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 12px #000;padding:0 12px}
 #annonce.on{opacity:1}#annonce small{display:block;font-size:16px;font-weight:500;color:#fff}.ralenti #aide{display:none!important}
@@ -57,7 +58,7 @@ fieldset button[aria-pressed=true]{background:#e9f7f1;color:#10161a;font-weight:
   </section>
   <div id="options"></div>
 </main>
-<div id="jeu"><div id="marque"><i id="pj">0</i> – <b id="pb">0</b></div><button id="pause" type="button">Pause</button></div>
+<div id="jeu"><div><div id="marque"><i id="pj">0</i> – <b id="pb">0</b></div><small id="mesure"></small></div><button id="pause" type="button">Pause</button></div>
 <div id="annonce" role="status"></div>
 <div id="aide">Glisse de haut en bas pour déplacer les barres, vers la droite pour tirer.</div>
 <div id="charge">Chargement de la table…</div>
@@ -141,7 +142,7 @@ class Sim {
   }
   /* Avance de `dt` secondes ; les consignes sont interpolées sur la durée. */
   step(dt) {
-    dt = Math.min(dt, 0.05);
+    dt = Math.min(dt, 0.1);
     this.acc += dt;
     const n = Math.floor(this.acc / PHY.dt);
     this.acc -= n * PHY.dt;
@@ -1031,8 +1032,15 @@ function buildTable(scene, sim) {
   const still = [...top.getChildMeshes(true), sol, floor].filter(m => m !== ball && m !== blob && !/^p[01]/.test(m.name));
   const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const m of still) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = on; } };
   // 0 = tout, 1 = ombres allégées, 2 = sans ombres portées
-  const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sg.getShadowMap().refreshRate = q ? 2 : 1; sun.shadowEnabled = q < 2; };
-  return { freeze, quality, root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque', 'feutre', 'chant', 'vitre'] };
+  const quality = q => { if (sg.filteringQuality !== (q ? 2 : 1)) sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sg.getShadowMap().refreshRate = q ? 2 : 1; if (sun.shadowEnabled !== q < 2) sun.shadowEnabled = q < 2; };
+  // À deux, l'invité joue en bleu : on échange la peinture des barres jumelles (i et 7 - i), poignées comprises
+  let swapped = false;
+  const swapTeams = on => {
+    if (on === swapped) return; swapped = on;
+    for (let i = 0; i < 4; i++) { const a = rods[i].body, b = rods[7 - i].body, ca = Float32Array.from(a.getVerticesData('color')), cb = Float32Array.from(b.getVerticesData('color')); a.setVerticesData('color', cb); b.setVerticesData('color', ca); }
+    const p = bead0[0].material.albedoColor.clone(); bead0[0].material.albedoColor = bead0[1].material.albedoColor.clone(); bead0[1].material.albedoColor = p;
+  };
+  return { swapTeams, freeze, quality, root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque', 'feutre', 'chant', 'vitre'] };
 }
 
 /* ============================================================
@@ -1259,7 +1267,7 @@ class Net {
     this.onChange = () => { }; this.onEvent = () => { }; this.hist = []; this.reset();
     this.av = { head: null, hands: [{ k: 0 }, { k: 0 }] };
   }
-  reset() { this.seq = 0; this.rseq = -1; this.epoch = this.seen = 0; this.owner = true; this.lost = -9; this.off = { x: 0, y: 0, z: 0 }; this.hist.length = 0; this.ready = this.peerReady = false; this.last = 0; this.rt = 0; this.rAt = 0; this.ping = 0; this.waitFoe = false; this.hold = 0; }
+  reset() { this.seq = 0; this.rseq = -1; this.epoch = this.seen = 0; this.owner = true; this.lost = -9; this.off = { x: 0, y: 0, z: 0 }; this.hist.length = 0; this.ready = this.peerReady = false; this.last = 0; this.rt = 0; this.rAt = 0; this.ping = 0; this.waitFoe = false; this.hold = 0; this.gap = 0.014; }
 
   /* ---------- connexion ---------- */
   lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
@@ -1376,9 +1384,10 @@ class Net {
   }
   receive(p) {
     if (p[0] <= this.rseq) return; for (let i = 0; i < PK; i++) if (!Number.isFinite(p[i])) return;
-    const S = this.sim, b = S.ball, ms = performance.now(), now = ms / 1000; this.rseq = p[0]; this.rt = p[1]; this.rAt = this.last = ms;
+    const S = this.sim, b = S.ball, ms = performance.now(), now = ms / 1000; this.rseq = p[0];
+    const gap = clamp(p[1] - this.rt, 0.006, 0.12); this.gap += (gap - this.gap) * 0.15; this.rt = p[1]; this.rAt = this.last = ms; // cadence d'envoi de l'autre
     if (p[2]) this.ping += (clamp(now - p[2], 0, 2) - this.ping) * 0.1;
-    this.foe.forEach((r, i) => { r.nets = -num(p[15 + i * 2], -r.travel, r.travel); r.netth = -num(p[16 + i * 2], -50, 50); });
+    this.foe.forEach((r, i) => { r.from = r.ts; r.fromth = r.tth; r.nets = -num(p[15 + i * 2], -r.travel, r.travel); r.netth = -num(p[16 + i * 2], -50, 50); });
     const lr = this.foe[p[23]]; if (lr && p[24] < 5) { const q = S.touch.byTeam[1]; q.rod = lr.i; q.t = S.time - p[24]; }
     this.peer3d = p; this.seen = Math.max(this.seen, p[3]);
     // balle
@@ -1398,8 +1407,9 @@ class Net {
     if (e < 0.35) { o.x -= dx; o.y -= dy; o.z -= dz; } else o.x = o.y = o.z = 0; // glissement visuel au lieu d'un saut
   }
   past(t) { const H = this.hist; for (let i = H.length - 1; i > 0; i--) if (H[i - 1].t <= t && H[i].t >= t) { const a = H[i - 1], b = H[i], k = (t - a.t) / Math.max(1e-6, b.t - a.t), q = n => a[n] + (b[n] - a[n]) * k; return { x: q('x'), z: q('z'), vx: q('vx'), vz: q('vz') }; } return null; }
-  before() { // barres adverses : elles suivent la main de l'autre joueur
-    for (const r of this.foe) { if (!r.held) this.sim.grab(r); if (r.nets !== undefined) { if (Math.abs(r.netth - r.tth) > 5) { r.th += Math.round((r.netth - r.th) / 6.28318) * 6.28318; r.ptth = r.tth = r.th; } r.ts = r.nets; r.tth = r.netth; } }
+  before(dt = 0.014) { // barres adverses : trajet réparti entre deux envois, donc fluide même si l'autre appareil est lent
+    const k = clamp(((performance.now() - this.rAt) / 1000 + dt) / this.gap, 0, 1);
+    for (const r of this.foe) { if (!r.held) this.sim.grab(r); if (r.nets !== undefined) { if (Math.abs(r.netth - r.tth) > 5) { r.th += Math.round((r.netth - r.th) / 6.28318) * 6.28318; r.ptth = r.tth = r.fromth = r.th; } r.ts = r.from + (r.nets - r.from) * k; r.tth = r.fromth + (r.netth - r.fromth) * k; } }
   }
   after(dt) {
     const b = this.sim.ball, now = performance.now() / 1000, o = this.off, q = Math.exp(-dt * 16); o.x *= q; o.y *= q; o.z *= q;
@@ -1428,8 +1438,9 @@ class Avatar {
     this.hands = [-1, 1].map(s => { const n = new B.TransformNode('main', scene); n.parent = this.root; n.rotationQuaternion = new B.Quaternion(); add(MB.CreateSphere('gant', { diameterX: 0.072, diameterY: 0.066, diameterZ: 0.098, segments: 14 }, scene), blue, n, 0, 0, 0); const t = add(MB.CreateCapsule('pouce', { radius: 0.012, height: 0.05, tessellation: 10 }, scene), blue, n, -s * 0.030, 0.022, -0.012); t.rotation.x = -1.1; const c = add(MB.CreateCylinder('manchette', { height: 0.035, diameter: 0.062, tessellation: 18 }, scene), skin, n, 0, 0, 0.058); c.rotation.x = Math.PI / 2; return n; });
     this.T = { h: new B.Vector3(0, 1.62, -1.02), q: B.Quaternion.RotationAxis(new B.Vector3(1, 0, 0), -0.35) };
     this.T.q = B.Quaternion.RotationAxis(new B.Vector3(0, 1, 0), Math.PI).multiply(this.T.q);
-    this.v = new B.Vector3(); this.q = new B.Quaternion(); this.root.setEnabled(false);
+    this.v = new B.Vector3(); this.q = new B.Quaternion(); this.root.setEnabled(false); this.cloth = blue;
   }
+  color(hex) { this.cloth.albedoColor = BABYLON.Color3.FromHexString(hex).toLinearSpace(); }
   update(net, dt, view) {
     const show = net.on && net.peerReady && !!net.peer3d; this.root.setEnabled(show); if (!show) return;
     const p = net.peer3d, k = 1 - Math.exp(-dt * 25), B = BABYLON;
@@ -1458,18 +1469,20 @@ const OPTIONS = [
   { k: 'demi', label: 'But des demis', v: [['double', 'Compte double'], ['interdit', 'Refusé']] },
   { k: 'gamelle', label: 'Gamelle', v: [['moins', '−1 à l’adversaire'], ['plus', '+1 pour toi']] },
   { k: 'replay', label: 'Ralenti des buts', v: [[true, 'Oui'], [false, 'Non']] },
+  { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', demi: 'double', gamelle: 'moins', replay: true, sound: true };
+const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', demi: 'double', gamelle: 'moins', replay: true, gfx: 'auto', sound: true };
 try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; } catch (e) { }
 
 const $ = id => document.getElementById(id);
 const canvas = $('vue');
+const DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.6 : 2, DPR); // netteté de départ, plus sage sur mobile
 const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true });
-engine.setHardwareScalingLevel(Math.max(1 / Math.min(2, window.devicePixelRatio || 1), 0.5));
+engine.setHardwareScalingLevel(BASE);
 const scene = new BABYLON.Scene(engine);
 scene.useRightHandedSystem = true; scene.clearColor = new BABYLON.Color4(0.075, 0.082, 0.088, 1);
-scene.skipPointerMovePicking = true;
+scene.skipPointerMovePicking = true; scene.skipFrustumClipping = true; // la table est toujours à l'écran
 makeEnv(scene);
 const cam = new BABYLON.TargetCamera('cam', new BABYLON.Vector3(1.2, 1.7, 1.6), scene); cam.minZ = 0.05; cam.maxZ = 30; cam.fov = 0.8;
 
@@ -1487,7 +1500,7 @@ function apply() {
   try { localStorage.setItem('babyfoot-ar', JSON.stringify(cfg)); } catch (e) { }
 }
 const options = () => OPTIONS.filter(o => !net.on || o.k !== 'level' && o.k !== 'style' && (net.host || o.k !== 'demi' && o.k !== 'gamelle'));
-function setOpt(k, v) { cfg[k] = v; apply(); if (net.on && net.host) net.rules(); drawDom(); if (panel.kind === 'menu') drawMenu(); }
+function setOpt(k, v) { cfg[k] = v; apply(); if (k === 'gfx') { try { localStorage.removeItem(KEY()); } catch (e) { } startQuality(); } if (net.on && net.host) net.rules(); drawDom(); if (panel.kind === 'menu') drawMenu(); }
 apply();
 
 /* ---------- messages de match ---------- */
@@ -1500,7 +1513,7 @@ function announce(e, team, pts, demi) {
   const gp = V(team === 0 ? T.L / 2 : -T.L / 2, 0, 0);
   if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But de ' + foe(), demi ? (pts === 2 ? 'demi, compte double' : 'demi') : quip(me), 2.2, c); snd.chute(gp); if (me) pulseAll(0.6, 120);
     if (cfg.replay && replay.start(team, xrOn, () => { fini(); match.t = Math.min(match.t, 1); boardDirty = true; msg = null; $('annonce').classList.remove('on'); if (match.state === 'over') toMenu(); }))
-      replay.onShow = () => say(`Tir à ${Math.round(replay.speed)} km/h`, xrOn ? 'A ou X pour passer' : 'touche pour passer', 60, c);
+      replay.onShow = () => say(replay.speed >= 1 ? `Tir à ${Math.round(replay.speed)} km/h` : 'Ralenti', xrOn ? 'A ou X pour passer' : 'touche pour passer', 60, c);
     else fini(); }
   else if (e === 'gamelle') { say('Gamelle !', match.opt.gamelle === 'moins' ? (me ? '−1 pour ' + foe() : '−1 pour toi') : (me ? '+1 pour toi' : '+1 pour ' + foe()), 2.4, c); pulseAll(0.8, 160); }
   else if (e === 'demi-refuse') { say('Demi refusé', 'on remet au centre', 2.2, COL.rose); snd.chute(gp); }
@@ -1639,7 +1652,7 @@ function mkPanel(name, w, h, pw, ph) {
   t.hasAlpha = true; mt.diffuseTexture = t; mt.emissiveTexture = t; mt.opacityTexture = t; mt.disableLighting = true; mt.emissiveColor = BABYLON.Color3.White(); mt.diffuseColor = BABYLON.Color3.Black(); mt.specularColor = BABYLON.Color3.Black();
   mt.imageProcessingConfiguration = new BABYLON.ImageProcessingConfiguration(); m.material = mt; m.parent = table.root; m.isVisible = false; m.isPickable = false; return { m, t, w, h, pw, ph, g: t.getContext(), btn: [], kind: '' };
 }
-const panel = mkPanel('panneau', 0.84, 0.742, 1200, 1060), board = mkPanel('score', 0.52, 0.17, 1040, 340);
+const panel = mkPanel('panneau', 0.84, 0.798, 1200, 1140), board = mkPanel('score', 0.52, 0.17, 1040, 340);
 panel.m.position.set(0, 1.46, -0.42); panel.m.rotation.x = -0.12; board.m.position.set(0, 1.26, -0.62); board.m.rotation.x = -0.15;
 const FONT = '"Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif';
 let boardDirty = true;
@@ -1664,7 +1677,7 @@ function drawMenu() {
     o.v.forEach((v, i) => button(P, x0 + i * (bw + 12), y, bw, 66, v[1], cfg[o.k] === v[0], () => setOpt(o.k, v[0])));
     y += 80;
   }
-  if (perf.fps) text(g, `${perf.fps} images/s${perf.q ? ', qualité réduite' : ''}`, P.pw / 2 + 40, 78, 27, 500, '#8b979e', 'center');
+  if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ' · délai ' + lag() + ' ms' : ''}`, P.pw / 2 + 40, 78, 27, 500, '#8b979e', 'center');
   y = P.ph - 156;
   if (title === 'Pause') { button(P, 56, y, 420, 104, 'Reprendre', false, () => play(true), true); button(P, 492, y, 240, 104, 'Recommencer', false, () => play(false)); }
   else button(P, 56, y, 676, 104, over !== null ? 'Revanche' : 'Jouer', false, () => play(false), true);
@@ -1688,7 +1701,7 @@ function drawBoard() {
   const P = board, g = P.g; g.clearRect(0, 0, P.pw, P.ph); rr(g, 4, 4, P.pw - 8, P.ph - 8, 40); g.fillStyle = 'rgba(22,27,31,.86)'; g.fill();
   if (msg && performance.now() < msg.until) { text(g, msg.t, P.pw / 2, msg.sub ? 128 : 170, 118, 800, msg.c, 'center'); if (msg.sub) text(g, msg.sub, P.pw / 2, 250, 58, 500, '#fff', 'center'); }
   else {
-    msg = null; text(g, 'Toi', 70, 170, 62, 600, '#ff8a92'); text(g, who(), P.pw - 70, 170, 62, 600, '#8db4ff', 'right');
+    msg = null; const [cMe, cFoe] = blue() ? ['#8db4ff', '#ff8a92'] : ['#ff8a92', '#8db4ff']; text(g, 'Toi', 70, 170, 62, 600, cMe); text(g, who(), P.pw - 70, 170, 62, 600, cFoe, 'right');
     text(g, `${match.score[0]}`, P.pw / 2 - 70, 180, 210, 800, '#fff', 'right'); text(g, '–', P.pw / 2, 165, 130, 500, '#7c8891', 'center'); text(g, `${match.score[1]}`, P.pw / 2 + 70, 180, 210, 800, '#fff', 'left');
   }
   P.t.update();
@@ -1737,26 +1750,39 @@ canvas.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId === flat.id) flat.id = null; });
 
 /* ============================================================
-   FLUIDITÉ : en AR, la qualité baisse d'un cran si le casque peine
+   FLUIDITÉ : la qualité baisse d'un cran quand l'appareil peine.
+   0 = tout, 1 = ombres allégées, 2 = sans ombres portées, 3 = image plus douce
    ============================================================ */
-const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 72, rest: 3 };
-function setQuality(q) { perf.q = q; perf.rest = 3; table.quality(q); const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0.35, 0.7, 1][q]; }
-function watch(raw) {
-  perf.n++; perf.t += raw; if (raw > 1.35 / perf.hz) perf.slow++;
-  if (perf.t < 2) return;
-  perf.fps = Math.round(perf.n / perf.t); const bad = perf.slow / perf.n; perf.n = perf.slow = perf.t = 0;
-  if (perf.rest > 0) { perf.rest--; return; } // laisser passer les chargements
-  if (bad > 0.2 && perf.q < 2) setQuality(perf.q + 1);
+const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 60, rest: 2 };
+const KEY = () => 'babyfoot-q-' + (xrOn ? 'ar' : 'ecran');
+function setQuality(q) {
+  perf.q = q; perf.rest = 2; perf.n = perf.slow = perf.t = 0; table.quality(q);
+  if (xrOn) { const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0.35, 0.7, 1, 1][q]; }
+  else engine.setHardwareScalingLevel(BASE * [1, 1.15, 1.4, 1.9][q]);
 }
+function startQuality() { // reprend le cran trouvé la dernière fois sur cet appareil
+  let q = 0; if (cfg.gfx === 'fluide') q = 2; else if (cfg.gfx === 'auto') try { q = clamp(+localStorage.getItem(KEY()) || 0, 0, 3); } catch (e) { }
+  if (!xrOn) perf.hz = 60; setQuality(q);
+}
+function watch(raw) {
+  if (raw > 0.5) return; // onglet mis de côté
+  perf.n++; perf.t += raw; if (raw > 1.35 / perf.hz) perf.slow++;
+  if (perf.t < 1.5) return;
+  perf.fps = Math.round(perf.n / perf.t); const bad = perf.slow / perf.n; perf.n = perf.slow = perf.t = 0; measure();
+  if (perf.rest > 0) { perf.rest--; return; } // laisser passer les chargements
+  if (cfg.gfx === 'auto' && bad > 0.2 && perf.q < 3) { setQuality(perf.q + (perf.fps < perf.hz * 0.5 && perf.q < 2 ? 2 : 1)); try { localStorage.setItem(KEY(), perf.q); } catch (e) { } }
+}
+// images par seconde et délai avec l'autre joueur : pour savoir d'où vient une saccade
+const lag = () => Math.max(0, Math.round(net.ping * 1000 - 1000 / Math.max(20, perf.fps || 60)));
+function measure() { const t = net.on ? `${perf.fps} images/s · délai ${lag()} ms` : ''; if ($('mesure').textContent !== t) $('mesure').textContent = t; }
 
 /* ============================================================
    BOUCLE
    ============================================================ */
-let demoT = 0, tickT = 0, lastT = performance.now(), xr = null, needPlace = 0;
+let wasSlow = false, shownScore = '', demoT = 0, tickT = 0, lastT = performance.now(), xr = null, needPlace = 0;
 function update(now) {
-  const raw = (now - lastT) / 1000, dt = Math.min(0.05, Math.max(0.001, raw)); lastT = now;
+  const raw = (now - lastT) / 1000, dt = Math.min(0.1, Math.max(0.001, raw)); lastT = now; watch(raw); // la physique rattrape le temps perdu : pas de jeu au ralenti
   if (xrOn) {
-    if (state === 'jeu') watch(raw);
     const sm = xr.baseExperience.sessionManager;
     if (sm.session.visibilityState === 'hidden') { if (net.on) net.setReady(false); return; } // casque retiré ou menu système
     if (sm.currentFrame) readPads(sm.currentFrame, sm.referenceSpace);
@@ -1797,15 +1823,15 @@ function update(now) {
     if (boardDirty && board.m.isVisible) { boardDirty = false; drawBoard(); }
   } else {
     demoT += dt; const port = innerWidth < innerHeight;
-    document.body.classList.toggle('ralenti', replay.on && replay.shown);
+    { const v = replay.on && replay.shown; if (v !== wasSlow) { wasSlow = v; document.body.classList.toggle('ralenti', v); } }
     if (state === 'jeu' && replay.on && replay.shown) replay.camera(cam, port);
     else if (state === 'jeu') { // portrait : table dans la longueur, on attaque vers le haut
       if (port) { const d = clamp(0.60 / (innerWidth / innerHeight), 1, 1.5); cam.position.set(-1.0 * d, FIELD_H + 1.75 * d, 0); cam.setTarget(new BABYLON.Vector3(-0.03, FIELD_H - 0.05, 0)); }
       else { cam.position.set(0, FIELD_H + 1.064, 1.03); cam.setTarget(new BABYLON.Vector3(0, FIELD_H, 0.04)); }
-      $('aide').textContent = port ? 'Glisse de gauche à droite pour déplacer les barres, vers le haut pour tirer.' : 'Glisse de haut en bas pour déplacer les barres, vers la droite pour tirer.';
+      const h = port ? 'Glisse de gauche à droite pour déplacer les barres, vers le haut pour tirer.' : 'Glisse de haut en bas pour déplacer les barres, vers la droite pour tirer.'; if ($('aide').textContent !== h) $('aide').textContent = h;
     }
     else { const a = 0.75 + Math.sin(demoT * 0.11) * 0.5, d = port ? 2.9 : 2.0; cam.position.set(Math.sin(a) * d, FIELD_H + d * 0.55, Math.cos(a) * d); const side = port ? 0 : 0.45; cam.setTarget(new BABYLON.Vector3(-Math.cos(a) * side, FIELD_H - (port ? 0.62 : 0.12), Math.sin(a) * side)); }
-    $('pj').textContent = match.score[0]; $('pb').textContent = match.score[1];
+    const sc = match.score.join('-'); if (sc !== shownScore) { shownScore = sc; $('pj').textContent = match.score[0]; $('pb').textContent = match.score[1]; }
   }
   if (snd.ctx) { const c = scene.activeCamera, f = c.getForwardRay(1).direction; snd.listener(c.globalPosition, f, BABYLON.Vector3.UpReadOnly); }
 }
@@ -1820,7 +1846,7 @@ function local(p, q, o) { // pose du monde vers la table (y depuis le sol)
 }
 const avH = new Array(7).fill(0), avP = [new Array(7).fill(0), new Array(7).fill(0)];
 function duo(dt, now) {
-  net.setReady(state === 'jeu'); net.before();
+  net.setReady(state === 'jeu'); net.before(dt);
   if (state === 'jeu' && !xrOn) flatUpdate(dt);
   if (net.live) {
     if (net.host && startOk && (match.state === 'idle' || match.state === 'over')) { startOk = false; net.begin(); match.t = 2.6; }
@@ -1832,7 +1858,10 @@ function duo(dt, now) {
   else { net.av.head = null; const l = mine.filter(r => r.held); [0, 1].forEach(i => { net.av.hands[i] = l[i] ? { k: 2, rod: net.mine.indexOf(l[i]) } : { k: 0 }; }); }
   net.send();
 }
+const blue = () => net.on && !net.host; // l'invité porte le bleu sur les deux écrans
+function teams() { const b = blue(); table.swapTeams(b); avatar.color(b ? '#b3262e' : '#1f57b8'); document.body.classList.toggle('bleu', b); boardDirty = true; }
 net.onEvent = (e, v) => {
+  if (e === 'connecte' || e === 'parti') teams();
   if (e === 'connecte') { replay.stop(); demoBot.letGo(); bot.letGo(); letGoAll(); match.stop(); match.net = net; match.score = [0, 0]; over = null; startOk = false; state = 'menu'; apply(); snd.tick(true); if (xrOn) showPanel('menu'); }
   else if (e === 'parti') { for (const r of net.foe) { sim.release(r); r.nets = undefined; } replay.stop(); letGoAll(); match.stop(); match.score = [0, 0]; over = null; apply(); say('Ton ami est parti', '', 4, COL.rose); if (xrOn) { state = 'menu'; showPanel('menu'); } else home(); }
   else if (e === 'pret') { if (state === 'jeu') { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say('Ton ami est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
@@ -1845,7 +1874,7 @@ function duoDom() {
   $('duo').hidden = state === 'menu' && !net.on; $('libre').hidden = cadre || wait || net.on; $('salon').hidden = !(wait || net.on);
   $('lecode').textContent = net.code || '····'; $('lecode').hidden = $('copier').hidden = net.on || s !== 'attente';
   $('annuler').textContent = net.on ? 'Quitter la partie à deux' : 'Annuler';
-  $('etatduo').textContent = cadre ? 'Le jeu à deux ne passe pas dans l’aperçu Claude. Il fonctionne avec le fichier hébergé en https.' : net.on ? `Connecté${net.host ? '' : ' à la partie ' + net.code}. Chacun lance quand il est prêt.` : s === 'ouverture' ? 'Ouverture de la partie…' : s === 'attente' ? 'Donne ce code à ton ami et garde cette page ouverte.' : s === 'recherche' ? `Recherche de la partie ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami est parti.' : 'Deux casques, ou un casque et un écran.';
+  $('etatduo').textContent = cadre ? 'Le jeu à deux ne passe pas dans l’aperçu Claude. Il fonctionne avec le fichier hébergé en https.' : net.on ? `Connecté${net.host ? '' : ' à la partie ' + net.code}. Tu joues les ${net.host ? 'rouges' : 'bleus'}. Chacun lance quand il est prêt.` : s === 'ouverture' ? 'Ouverture de la partie…' : s === 'attente' ? 'Donne ce code à ton ami et garde cette page ouverte.' : s === 'recherche' ? `Recherche de la partie ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami est parti.' : 'Deux casques, ou un casque et un écran.';
 }
 $('creer').onclick = () => { snd.init(); net.create(); };
 $('code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); };
@@ -1868,9 +1897,9 @@ async function enterAR() {
           apply(); table.freeze(false); table.root.setEnabled(false); table.floor.setEnabled(false); needPlace = 3; lastT = performance.now();
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; // cadence élevée = contrôle plus fin
           if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); }
-          setQuality(0); scene.skipFrustumClipping = true;
+          setQuality(0);
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; table.quality(0); scene.skipFrustumClipping = false; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.075, 0.082, 0.088, 1); scene.activeCamera = cam; board.m.isVisible = false; table.root.setEnabled(true); table.floor.setEnabled(true); lastT = performance.now(); home();
+          xrOn = false; startQuality(); document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.075, 0.082, 0.088, 1); scene.activeCamera = cam; board.m.isVisible = false; table.root.setEnabled(true); table.floor.setEnabled(true); lastT = performance.now(); home();
         }
       });
     }
@@ -1901,7 +1930,7 @@ addEventListener('resize', () => engine.resize());
 })();
 bot.setLevel(1, 'neutre'); match.start(); drawDom();
 engine.runRenderLoop(() => scene.render());
-table.freeze(true);
+table.freeze(true); startQuality();
 $('charge').remove();
 
 
