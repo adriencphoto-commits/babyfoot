@@ -45,6 +45,13 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 .place span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;border:1.5px solid var(--creme)}.place.ok span::before{background:var(--creme)}
 #etatduo{color:var(--doux)}#etatduo:empty{display:none}
 #bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:6px;overflow:hidden}#bilan div{padding:8px}#bilan div:first-child{background:var(--moi)}#bilan div:last-child{background:var(--lui)}#bilan b{display:block;font:400 54px/1 "Abril Fatface",Didot,Georgia,serif}
+#gestes{display:grid;gap:8px}#gestes button{display:grid;grid-template-columns:1fr auto;column-gap:12px;text-align:left;padding:9px 14px;line-height:1.25}#gestes b{font:400 21px/1.15 "Abril Fatface",Didot,Georgia,serif}#gestes span{grid-row:2;color:var(--doux);font-size:15px}#gestes em{grid-row:1/3;grid-column:2;align-self:center;font:400 21px/1 "Abril Fatface",Didot,Georgia,serif;color:var(--laiton)}#gestes [aria-pressed=true]{background:var(--creme);color:#12281e}#gestes [aria-pressed=true] span{color:#3d5247}#gestes [aria-pressed=true] em{color:#7a5a10}
+#x-aide{color:var(--doux)}
+#stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600}
+#consigne{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));width:min(460px,calc(100vw - 24px));background:var(--vert);border-radius:8px;padding:10px 16px 12px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}#consigne>div{display:flex;align-items:center;justify-content:space-between;gap:10px}#consigne b{font:400 23px/1.15 "Abril Fatface",Didot,Georgia,serif}#consigne p{line-height:1.3;margin-top:3px}#c-aide{color:var(--doux);font-size:16px}
+#c-points{display:flex;gap:5px}#c-points i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--creme);opacity:.55}#c-points .ok{background:var(--laiton);border-color:var(--laiton);opacity:1}#c-points .non{background:var(--rouge);border-color:#e0776e;opacity:1}#c-points .ici{opacity:1}
+.exo #annonce{top:auto;bottom:calc(90px + env(safe-area-inset-bottom))}.exo #aide,[data-etat=menu] #annonce{display:none!important}#jeu #passer{width:auto;padding:0 16px}
+.go{position:sticky;bottom:0;background:var(--vert);z-index:1;padding:4px 0}
 /* en jeu */
 #jeu{position:fixed;inset:0 0 auto;display:none;justify-content:space-between;align-items:start;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));pointer-events:none;z-index:2}
 #jeu button{pointer-events:auto;background:var(--vert);width:46px;padding:0;display:grid;place-items:center}#jeu svg{width:18px;height:18px}
@@ -57,10 +64,11 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 #annonce.on{opacity:1}#annonce small{display:block;font:400 18px/1.35 Jost,system-ui,sans-serif;color:var(--creme);margin-top:4px}.ralenti #aide{display:none!important}
 [data-etat=jeu] #menu{display:none}[data-etat=jeu] #jeu{display:flex}[data-etat=jeu] #aide{display:block}
 body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;transition:height .35s;z-index:1;pointer-events:none}body::before{top:0}body::after{bottom:0}.ralenti::before,.ralenti::after{height:9vh}
-.xr #menu,.xr #jeu,.xr #aide,.xr #annonce{display:none!important}
+.xr #consigne,.xr #menu,.xr #jeu,.xr #aide,.xr #annonce{display:none!important}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--nuit);color:var(--creme);z-index:9;font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif}
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:72dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
-@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:6px}#habitues button{padding:8px;text-align:center;min-height:44px}#habitues b{font-size:19px;margin:0}#habitues span,#tete p{display:none}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}}
+@media(orientation:portrait){#consigne{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}.exo #annonce{top:calc(76px + env(safe-area-inset-top));bottom:auto}}
+@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:6px}#habitues button{padding:8px;text-align:center;min-height:44px}#habitues b{font-size:19px;margin:0}#habitues span,#tete p{display:none}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -68,8 +76,11 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 <canvas id="vue" aria-label="Table de babyfoot en 3D"></canvas>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Babyfoot</h1><p id="sous"></p></header>
-  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" class="fort" type="button">Jouer à deux</button></section>
+  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" class="fort" type="button">Jouer à deux</button><button id="v-atelier" type="button">S’entraîner</button></section>
+  <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
+  <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
   <section data-v="solo"><div id="habitues" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
+  <section id="fin" data-v="pause duo"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl><button id="revoir" type="button" hidden>Revoir le plus beau but</button></section>
   <section data-v="duo">
     <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
     <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
@@ -79,14 +90,14 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
     <p id="etatduo" role="status"></p>
     <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
   </section>
-  <section data-v="pause"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div></section>
   <section data-v="reglages" id="options"></section>
   <div class="go"><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
 </main>
-<div id="jeu"><div><div id="marque"><span class="eq"><em>Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
+<div id="jeu"><div><div id="marque"><span class="eq"><em>Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="passer" type="button" hidden>Passer</button><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
+<div id="consigne" hidden><div><b id="c-nom"></b><span id="c-points"></span></div><p id="c-but"></p><p id="c-aide"></p></div>
 <div id="annonce" role="status"></div>
 <div id="aide"></div>
 <div id="charge">On dresse la table…</div>
@@ -368,6 +379,7 @@ class Sim {
           if (w > 1e-6) { const q = Math.max(0, 1 - PHY.roll * R * c.jn * ii / w); b.wx *= q; b.wz *= q; b.wy *= q; }
         }
         if (c.kind === 'foot' && c.jn > 0) {
+          if (c.ny < -0.30 && c.rod.held) this.pinned = this.time; // le pied écrase la balle
           const r = c.rod, tc = this.touch;
           tc.rod = r.i; tc.team = r.team; if (r.held || c.vn0 < -0.1) tc.t = this.time;
           tc.byTeam[r.team].rod = r.i; tc.byTeam[r.team].t = this.time;
@@ -1083,7 +1095,10 @@ function buildTable(scene, sim) {
     for (let i = 0; i < 4; i++) { const a = rods[i].body, b = rods[7 - i].body, ca = Float32Array.from(a.getVerticesData('color')), cb = Float32Array.from(b.getVerticesData('color')); a.setVerticesData('color', cb); b.setVerticesData('color', ca); }
     const p = bead0[0].material.albedoColor.clone(); bead0[0].material.albedoColor = bead0[1].material.albedoColor.clone(); bead0[1].material.albedoColor = p;
   };
-  return { mark, plaque: () => { drawPl(plTex.getContext(), 1024, 256); plTex.update(); }, swapTeams, freeze, quality, root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque', 'feutre', 'chant', 'vitre'] };
+  // zone à viser pour le tir en coin
+  const mCible = flat2('cible', COL.mint); mCible.alpha = 0.5; mCible.backFaceCulling = false; const zone = MB.CreatePlane('cible', { width: 0.085, height: T.goalH - 0.006 }, scene); zone.material = mCible; zone.parent = top; zone.rotation.y = Math.PI / 2; zone.isPickable = false; zone.isVisible = false;
+  const cible = s => { zone.isVisible = !!s; if (s) zone.position.set(hl + 0.004, T.goalH / 2, s * 0.055); };
+  return { cible, mark, plaque: () => { drawPl(plTex.getContext(), 1024, 256); plTex.update(); }, swapTeams, freeze, quality, root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque', 'feutre', 'chant', 'vitre'] };
 }
 
 /* ============================================================
@@ -1213,16 +1228,27 @@ class Replay {
     this.rods = T0.rods.map((r, i) => { const n = new B.TransformNode('miniBarre' + i, this.scene); n.parent = this.pan; n.position.copyFrom(r.node.position); for (const m of r.node.getChildMeshes(true)) copy(m, n); return n; });
     this.ball = copy(T0.ball, this.pan); this.ball.rotationQuaternion = new B.Quaternion(); this.mini.setEnabled(false);
   }
+  // rejoue une séquence gardée (le plus beau but)
+  play(k, xr, onEnd) { if (xr) this.build(); this.on = true; this.shown = false; this.xr = xr; this.onEnd = onEnd; this.wait = 0.2; this.tail = 0.7; this.user = 0; this.age = 0; this.i = 0; this.did = {}; this.k = 0; this.cut = false; this.cp = null; this.stored = k; this.g = k.g; this.tint(k.team); }
+  // garde la séquence sans la montrer, quand le ralenti est désactivé
+  quiet(team, shot, tGoal) { if (this.on || this.rec.n < 60) return null; this.shot = shot; this.tGoal = tGoal; this.g = team === 0 ? 1 : -1; this.team = team; this.xr = false; this.i = 0; return this.compute() ? this.snap() : null; }
+  snap() { const k = {}; for (const n of ['c', 't0', 't1', 'line', 'shot', 'swap', 'speed', 'ps', 'pg', 'g', 'team']) k[n] = this[n]; return k; }
+  tint(team) { this.color = BABYLON.Color3.FromHexString(team === 0 ? COL.mint : COL.rose); for (const m of [this.mat, this.mShot, this.mGoal, this.mHalo]) m.emissiveColor = this.color; }
   start(team, xr, onEnd) {
     const s = this.sim, now = s.time, tc = s.touch.byTeam[team].t; if (this.rec.n < 60) return false;
     if (xr) this.build();
     this.shot = now - tc < 2.5 ? tc : now - 0.5; this.tGoal = now;
     this.on = true; this.shown = false; this.xr = xr; this.onEnd = onEnd; this.g = team === 0 ? 1 : -1; this.wait = 0.85; this.tail = 0.55; this.user = 0; this.age = 0; this.i = 0; this.did = {}; this.k = 0; this.cut = false; this.cp = null;
-    this.color = BABYLON.Color3.FromHexString(team === 0 ? COL.mint : COL.rose); for (const m of [this.mat, this.mShot, this.mGoal, this.mHalo]) m.emissiveColor = this.color;
+    this.tint(team); this.team = team; this.stored = null;
     return true;
   }
   // après avoir laissé voir la balle tomber, on fige la séquence, chute comprise
   cutClip() {
+    if (this.stored) { Object.assign(this, this.stored); this.t = this.t0; this.i = 0; } else { if (!this.compute()) return false; this.onClip && this.onClip(this.snap()); }
+    for (const m of this.fx) { m.parent = this.xr ? this.pan : this.table.top; m.setEnabled(true); }
+    if (this.xr) this.mini.setEnabled(true); this.shown = true; return true;
+  }
+  compute() {
     const c = this.c = this.rec.clip(Math.max(Math.min(this.shot - 1.0, this.tGoal - 1.4), this.tGoal - 4)), n = c.t.length; if (n < 60) return false;
     this.t0 = this.t = c.t[0]; this.t1 = c.t[n - 1];  this.line = this.tGoal; const hl = T.L / 2, g = this.g;
     for (let k = 0; k < n; k++) if (c.t[n - 1 - k] <= this.tGoal && c.d[n - 1 - k][0] * g < hl - T.ballR) { this.line = c.t[Math.min(n - 1, n - k)]; break; } // dernière fois que la balle franchit la ligne
@@ -1234,9 +1260,7 @@ class Replay {
     // instant de la coupe vers le but : dernière entrée de la balle dans la zone du but
     this.swap = this.line; for (let k = n - 1; k >= 0; k--) if (c.t[k] <= this.line) { if (c.d[k][0] * g < hl - 0.20) { this.swap = c.t[k]; break; } } this.swap = Math.max(this.swap, this.shot + (this.line - this.shot) * 0.35);
     let v = 0; for (let k = 3; k < n; k++) if (c.t[k] >= this.shot - 0.02 && c.t[k] < this.line) { const a = c.d[k - 3], b = c.d[k], q = Math.hypot(b[0] - a[0], b[2] - a[2]) / (c.t[k] - c.t[k - 3]); if (q > v && q < 14) v = q; }
-    this.speed = v * 3.6; const o = this.sample(this.shot, new Float32Array(3)); this.i = 0; this.ps = [o[0], o[2]]; const e = this.sample(this.line, new Float32Array(3)); this.i = 0; this.pg = e[2];
-    for (const m of this.fx) { m.parent = this.xr ? this.pan : this.table.top; m.setEnabled(true); }
-    if (this.xr) this.mini.setEnabled(true); this.shown = true; return true;
+    this.speed = v * 3.6; const o = this.sample(this.shot, new Float32Array(3)); this.i = 0; this.ps = [o[0], o[2]]; const e = this.sample(this.line, new Float32Array(3)); this.i = 0; this.pg = e[2]; return true;
   }
   stop(call) { if (!this.on) return; this.on = this.shown = false; this.mini.setEnabled(false); for (const m of this.fx) m.setEnabled(false); const f = this.onEnd; this.onEnd = null; if (call && f) f(); }
   sample(t, o) {
@@ -1311,7 +1335,7 @@ class Replay {
    Un but est validé par celui qui l'encaisse.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612251220' || 1, KEEP = 180000;
+const VERSION = +'202612251301' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 58;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
@@ -1448,7 +1472,7 @@ class Net {
     const M = this.match, S = this.sim;
     if (m.k === 'pret') { this.peerReady = !!m.v; this.onEvent('pret', this.peerReady); }
     else if (m.k === 'fini') this.hold = 0;
-    else if (m.k === 'mic' || m.k === 'rtc') this.onVoice(m);
+    else if (m.k === 'mic' || m.k === 'rtc' || m.k === 'guide') this.onVoice(m);
     else if (m.k === 'raz') { if (this.host) this.begin(); }
     else if (this.host) {
       if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { if (m.k === 'but') { if (S.ball.on) S.drop(); S.ball.on = false; } m.k === 'but' ? M.score1(0, !!m.demi) : M.gamelle1(0); }
@@ -1620,6 +1644,90 @@ class Voice {
 }
 
 /* ============================================================
+   ENTRAÎNEMENT : la balle se replace seule, dix essais par geste.
+   Le même moteur sert au guide de la première partie.
+   ============================================================ */
+const GESTES = {
+  arret: { nom: 'Arrêt', rod: 2, pair: 1, but: 'Bloque la balle avec tes demis.', ar: 'Penche les pieds vers ton but juste avant qu’elle arrive, elle se coince dessous.', ecran: 'Place un joueur devant la balle et ne bouge plus.' },
+  pince: { nom: 'Pince', rod: 2, pair: 1, arSeul: true, but: 'Écrase la balle au sol et tiens-la une demi-seconde.', ar: 'Lève les pieds vers l’avant, puis redescends doucement sur la balle.', ecran: '' },
+  passe: { nom: 'Passe', rod: 2, pair: 2, but: 'Passe la balle des demis aux avants, sans qu’elle leur échappe.', ar: 'Pousse sans frapper, puis amortis avec les avants penchés vers le but.', ecran: 'Glisse doucement vers l’avant au lieu de taper.' },
+  tir: { nom: 'Tir droit', rod: 3, pair: 2, but: 'Marque dans l’ouverture laissée par le gardien.', ar: 'Arme en arrière, puis un coup de poignet sec.', ecran: 'Aligne un joueur derrière la balle, puis tire.' },
+  coin: { nom: 'Tir en coin', rod: 3, pair: 2, but: 'Décale la balle, puis marque dans la zone dorée.', ar: 'Pousse la balle de côté avec le flanc du pied, repasse derrière et tire.', ecran: 'Pousse la balle de côté avec un joueur, reviens derrière et tire.' },
+};
+const GUIDE = {
+  prise: { nom: 'Prends les poignées', but: 'Approche une manette d’une poignée rouge et serre.', ar: 'La poignée s’accroche toute seule.', ecran: '' },
+  bouge: { nom: 'Bouge tes joueurs', pair: 1, but: 'Pousse et tire la barre.', ar: 'Tes joueurs glissent avec ta main, et tournent avec ton poignet.', ecran: 'Glisse ton doigt ou ta souris sur la table.' },
+  stop: { nom: 'Arrête la balle', geste: 'arret', but: 'Place un joueur sur son chemin.', ar: 'Pieds penchés vers ton but, la balle se coince dessous.', ecran: 'Une fois devant, ne bouge plus.' },
+  marque: { nom: 'Marque', geste: 'tir', but: 'Le but est vide, tire !', ar: 'Un coup de poignet sec, vers la droite.', ecran: 'Aligne un joueur derrière la balle, puis tape l’écran ou clique.' },
+};
+class Atelier {
+  constructor(sim) {
+    this.sim = sim; this.on = false; this.guide = null; this.mine = sim.rods.filter(r => r.team === 0).sort((a, b) => a.x - b.x); this.foes = sim.rods.filter(r => r.team === 1).sort((a, b) => b.x - a.x);
+    this.onResult = () => { }; this.onDone = () => { }; this.onStep = () => { }; this.best = {}; try { this.best = JSON.parse(localStorage.getItem('babyfoot-gestes') || '{}') || {}; } catch (e) { }
+  }
+  start(k, xr) { this.on = true; this.guide = null; this.xr = xr; this.k = k; this.d = GESTES[k]; this.hist = []; this.over = false; this.next(0.5); this.onStep(); }
+  // guide : une réussite par étape, autant d'essais qu'il faut
+  teach(xr, done) { this.on = true; this.over = false; this.xr = xr; this.guide = { list: xr ? ['prise', 'bouge', 'stop', 'marque'] : ['bouge', 'stop', 'marque'], i: 0, done }; this.step(); }
+  step() { const g = this.guide, e = GUIDE[g.list[g.i]]; this.d = e.geste ? { ...GESTES[e.geste], ...e } : e; this.k = e.geste || g.list[g.i]; this.hist = []; this.way = 0; this.last = null; this.next(0.6); this.onStep(); }
+  skip() { const g = this.guide; this.stop(); if (g) g.done(); }
+  stop() { if (!this.on) return; this.on = false; this.guide = null; this.onStop && this.onStop(); const s = this.sim; s.ball.on = false; s.wait = s.chute = null; for (const r of this.foes) s.release(r); }
+  get ok() { return this.hist.filter(x => x).length; }
+  get level() { return this.guide ? 0 : this.ok; }
+  // adversaires : relevés pour laisser passer, ou posés comme obstacles
+  foe(goalZ) {
+    for (const r of this.foes) { if (!r.held) this.sim.grab(r); r.aim = [0, 1.35]; }
+    if (goalZ !== null) { this.foes[0].aim = [goalZ, 0]; this.foes[1].aim = [0, 0]; }
+  }
+  next(d) {
+    const s = this.sim, k = this.k, rnd = a => (Math.random() * 2 - 1) * a, sg = Math.random() < 0.5 ? -1 : 1; this.phase = 'pose'; this.t = d; this.el = this.hold = 0; this.hit = false; this.cross = null; this.side = 0; s.ball.on = false; s.wait = null; this.b = null;
+    if (k === 'prise' || k === 'bouge') { this.foe(null); this.phase = 'libre'; return; }
+    const r5 = this.mine[2].x, r3 = this.mine[3].x;
+    if (k === 'arret') { const z = rnd(0.16), v = (this.guide ? 0.65 : 0.75 + 0.13 * this.level), x = r5 + 0.235, to = clamp(z + rnd(0.10), -0.24, 0.24); this.foe(null); this.b = { x, z, vx: -v, vz: (to - z) * v / 0.22 }; }
+    else if (k === 'pince') { this.foe(null); this.b = { x: r5 + 0.050, z: rnd(0.10), vx: 0, vz: 0 }; }
+    else if (k === 'passe') { this.foe(null); this.b = { x: r5 + 0.036, z: rnd(0.10), vx: 0, vz: 0 }; }
+    else if (k === 'tir') { const z = this.guide ? 0 : sg * (0.03 + Math.random() * 0.035); this.foe(this.guide ? null : -sg * 0.035); this.b = { x: r3 + 0.035, z, vx: 0, vz: 0 }; }
+    else { this.side = sg; this.foe(0); this.b = { x: r3 + 0.035, z: rnd(0.01), vx: 0, vz: 0 }; }
+  }
+  before(dt) { for (const r of this.foes) if (r.held && r.aim) { r.ts += clamp(r.aim[0] - r.ts, -0.8 * dt, 0.8 * dt); r.tth += clamp(r.aim[1] - r.tth, -9 * dt, 9 * dt); } }
+  update(h) {
+    if (!this.on || this.over) return; const s = this.sim, b = s.ball;
+    if (this.phase === 'libre') return this.free();
+    if (this.phase === 'pose') {
+      if (!s.wait && this.t < 0.6) { s.chute = null; s.wait = { x: this.b.x, z: this.b.z, t: 0, team: 0 }; }
+      if ((this.t -= h) <= 0) { s.setBall(this.b.x, T.ballR, this.b.z, this.b.vx, 0, this.b.vz); b.wz = -this.b.vx / T.ballR; b.wx = this.b.vz / T.ballR; this.phase = 'jeu'; this.el = 0; s.touch.byTeam[0].t = -9; }
+      return;
+    }
+    if (this.phase === 'fin') { if ((this.t -= h) <= 0) this.forward(); return; }
+    this.el += h; if (s.time - s.touch.byTeam[0].t < 0.02) this.hit = true;
+    const r = this.test(h); if (r) this.result(r === true, r === true ? '' : r);
+  }
+  free() { // étapes sans balle du guide
+    const held = this.mine.filter(r => r.held); if (this.k === 'prise') { if (held.length) this.result(true, ''); return; }
+    for (const r of held) { if (this.last && this.last[r.i] !== undefined) this.way += Math.abs(r.s - this.last[r.i]); } this.last = {}; for (const r of held) this.last[r.i] = r.s;
+    if (this.way > 0.30) this.result(true, '');
+  }
+  test(h) {
+    const s = this.sim, b = s.ball, k = this.k, x = b.x, sp = Math.hypot(b.vx, b.vz), hl = T.L / 2, R5 = this.mine[2].x, R3 = this.mine[3].x;
+    if (Math.abs(b.z) > T.W / 2 + 0.02 || b.y > 0.5) return 'Sortie de table';
+    const keep = (ok, d) => (this.hold = ok ? this.hold + h : 0) > d;
+    if (k === 'arret') { if (keep(Math.abs(x - R5) < 0.09 && sp < 0.18 && this.hit, 0.30)) return true; if (x < R5 - 0.12) return 'Elle est passée'; if (this.hit && x > R5 + 0.17) return 'Elle a rebondi trop loin'; return this.el > 7 ? 'Trop long' : null; }
+    if (k === 'pince') { if (keep(s.time - (s.pinned || -9) < 0.03 && sp < 0.15, 0.5)) return true; if (Math.abs(x - R5) > 0.13) return 'Elle t’a échappé'; return this.el > 14 ? 'Trop long' : null; }
+    if (k === 'passe') { if (keep(this.hit && Math.abs(x - R3) < 0.09 && sp < 0.32, 0.22)) return true; if (x > R3 + 0.14) return 'Trop fort'; if (x < R5 - 0.12) return 'Partie en arrière'; if (this.hit && x > R5 + 0.10 && x < R3 - 0.10 && sp < 0.03 && this.el > 1) return 'Trop court'; return this.el > 12 ? 'Trop long' : null; }
+    if (x > hl - T.ballR && this.cross === null) this.cross = b.z; else if (x < hl - 0.03 && this.cross !== null) { this.cross = null; if (!this.side) return true; } // gamelle : ça compte
+    if (x > hl && b.y < -0.045) { s.drop(); b.on = false; return !this.side || this.cross * this.side > 0.012 ? true : 'Pas dans le bon coin'; }
+    if (this.hit && x < R3 - 0.13) return 'Repartie en arrière'; if (this.hit && this.el > 0.6 && sp < 0.04 && Math.abs(x - R3) > 0.085) return 'Contrée';
+    return this.el > (this.hit ? 16 : 20) ? 'Trop long' : null;
+  }
+  result(ok, why) { this.phase = 'fin'; this.t = ok ? 0.75 : 0.9; if (!this.guide || ok) this.hist.push(ok); else this.miss = (this.miss || 0) + 1; this.onResult(ok, why); }
+  forward() {
+    const g = this.guide;
+    if (g) { if (this.hist.length) { if (++g.i >= g.list.length) { this.stop(); g.done(); } else this.step(); } else this.next(0.6); return; }
+    if (this.hist.length >= 10) { this.over = true; this.sim.ball.on = false; const n = this.ok; this.record = n > (this.best[this.k] || 0); if (this.record) { this.best[this.k] = n; try { localStorage.setItem('babyfoot-gestes', JSON.stringify(this.best)); } catch (e) { } } this.onDone(); }
+    else this.next(0.6);
+  }
+}
+
+/* ============================================================
    JEU : réglages, menus, manettes AR, essai sans casque.
    ============================================================ */
 const OPTIONS = [
@@ -1653,6 +1761,7 @@ const sim = new Sim(), table = buildTable(scene, sim), match = new Match(sim, { 
 const bot = new Bot(sim, 1, cfg.level), demoBot = new Bot(sim, 0, 1), snd = new Sound();
 const replay = new Replay(scene, table, sim); replay.sfx = k => snd.slow(k);
 const net = new Net(sim, match), voix = new Voice(net), avatar = new Avatar(scene, table);
+const atelier = new Atelier(sim);
 const mine = sim.rods.filter(r => r.team === 0);
 let state = 'accueil', xrOn = false, msg = null, over = null;
 
@@ -1670,21 +1779,30 @@ apply();
 const say = (t, sub = '', d = 2.2, c = COL.mint) => { msg = { t, sub, until: performance.now() + d * 1000, c }; boardDirty = true; $('annonce').textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; $('annonce').append(e); } $('annonce').style.color = c; $('annonce').classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => $('annonce').classList.remove('on'), d * 1000); };
 match.on = (e, team, pts, demi) => { announce(e, team, pts, demi); if (net.on) net.relay(e, team, pts, demi); };
 const fini = () => { if (net.on && !net.host) net.tell({ k: 'fini' }); };
+// carnet du match : tir le plus rapide, gamelles, plus beau but, et manches gagnées à cette table
+const carnet = { zero() { this.vite = [0, 0]; this.gam = [0, 0]; this.demis = [0, 0]; this.beau = null; this.fin = null; this.attend = null; }, manches: [0, 0], table: '' }; carnet.zero();
+replay.onClip = k => { carnet.fin = k; carnet.vite[k.team] = Math.max(carnet.vite[k.team], k.speed); const note = q => q.speed + (q.team === 0 ? 1.5 : 0); if (!carnet.beau || note(k) > note(carnet.beau)) carnet.beau = k; };
+function manche(gagnant) { const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[gagnant]++; }
+let cine = false; // rediffusion après le match
+function beauBut(then) { const k = carnet.beau; if (!k) return then(); cine = true; state = 'jeu'; hidePanel(); drawDom(); replay.play(k, xrOn, () => { cine = false; $('annonce').classList.remove('on'); msg = null; boardDirty = true; then(); }); replay.onShow = () => say('Le plus beau but', `${k.team === 0 ? 'Toi' : who()}, ${Math.round(k.speed)} km/h`, 60, k.team === 0 ? COL.mint : COL.rose); }
+function finale() { if (state !== 'jeu') return; if (cfg.replay && carnet.beau && carnet.beau !== carnet.fin) beauBut(toMenu); else toMenu(); }
 function announce(e, team, pts, demi) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose;
   const gp = V(team === 0 ? T.L / 2 : -T.L / 2, 0, 0);
   if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But de ' + foe(), demi ? (pts === 2 ? 'demi, compte double' : 'demi') : quip(me), 2.2, c); snd.chute(gp); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
-    if (cfg.replay && replay.start(team, xrOn, () => { fini(); match.t = Math.min(match.t, 0.86); boardDirty = true; msg = null; $('annonce').classList.remove('on'); if (match.state === 'over') toMenu(); }))
+    if (cfg.replay && replay.start(team, xrOn, () => { fini(); match.t = Math.min(match.t, 0.86); boardDirty = true; msg = null; $('annonce').classList.remove('on'); if (match.state === 'over') finale(); }))
       replay.onShow = () => say(replay.speed >= 1 ? `Tir à ${Math.round(replay.speed)} km/h` : 'Ralenti', xrOn ? 'A ou X pour passer' : 'touche pour passer', 60, c);
-    else fini(); }
-  else if (e === 'gamelle') { say('Gamelle !', match.opt.gamelle === 'moins' ? (me ? '−1 pour ' + foe() : '−1 pour toi') : (me ? '+1 pour toi' : '+1 pour ' + foe()), 2.4, c); pulseAll(0.8, 160); }
+    else { fini(); carnet.attend = { team, shot: sim.touch.byTeam[team].t, t: sim.time }; }
+    if (demi) carnet.demis[team]++; }
+  else if (e === 'start') { carnet.zero(); replay.stop(); cine = false; }
+  else if (e === 'gamelle') { carnet.gam[team]++; say('Gamelle !', match.opt.gamelle === 'moins' ? (me ? '−1 pour ' + foe() : '−1 pour toi') : (me ? '+1 pour toi' : '+1 pour ' + foe()), 2.4, c); pulseAll(0.8, 160); }
   else if (e === 'demi-refuse') { say('Demi refusé', 'on remet au centre', 2.2, COL.rose); snd.chute(gp); }
   else if (e === 'dead') say('Balle morte', '', 0.8);
   else if (e === 'out') say('Balle sortie', '', 0.8);
   else if (e === 'pose') { say(me ? 'Engagement pour toi' : 'Engagement pour ' + foe(), '', 1.15, me ? COL.mint : COL.rose); snd.tick(false); pulseAll(0.2, 20); vibre(12); }
   else if (e === 'serve') { replay.rec.clear(); snd.tick(true); pulseAll(0.35, 25); }
-  else if (e === 'over') { over = team; snd.jingle(me); if (!replay.on) setTimeout(toMenu, 1600); }
+  else if (e === 'over') { over = team; snd.jingle(me); manche(team); if (!replay.on) setTimeout(finale, 1600); }
   boardDirty = true;
 }
 const who = () => net.on ? 'Ami' : STYLES[cfg.style] ? STYLES[cfg.style].name : 'Bot';
@@ -1693,11 +1811,35 @@ const QUIPS = { gege: [['Et paf !', 'Ça, c’est du babyfoot !', 'T’as rien v
 const quip = me => { const q = !net.on && QUIPS[cfg.style]; if (!q || Math.random() < 0.35) return ''; const l = q[me ? 1 : 0]; return `${who()} : « ${l[Math.floor(Math.random() * l.length)]} »`; };
 function V(x, y, z) { return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(x, y, z), table.top.getWorldMatrix()); }
 
+/* ---------- entraînement et guide ---------- */
+let vuGuide = false; try { vuGuide = localStorage.getItem('babyfoot-guide') === '1'; } catch (e) { }
+let geste = 'arret';
+function debutAtelier() { apply(); snd.init(); replay.stop(); if (!net.on) { demoBot.letGo(); bot.letGo(); match.stop(); } over = null; msg = null; hidePanel(); flat.pair = -1; eveil(true); state = 'jeu'; }
+function entrainer(k) { geste = k; debutAtelier(); atelier.start(k, xrOn); drawDom(); boardDirty = true; }
+function guide(then) {
+  debutAtelier(); atelier.teach(xrOn, () => { vuGuide = true; try { localStorage.setItem('babyfoot-guide', '1'); } catch (e) { } letGoAll(); if (net.on) net.tell({ k: 'guide', v: false }); then(); });
+  if (net.on) net.tell({ k: 'guide', v: true }); drawDom(); boardDirty = true;
+}
+function finAtelier() { atelier.stop(); letGoAll(); if (xrOn) { state = 'menu'; showPanel('menu'); page = 'ateliers'; drawMenu(); drawDom(); } else { vue = 'atelier'; home(); } }
+atelier.onStop = () => { table.cible(0); msg = null; $('annonce').classList.remove('on'); boardDirty = true; };
+atelier.onStep = () => { flat.pair = -1; for (const r of mine) if (r.held && !xrOn) sim.release(r); consigne(); };
+atelier.onResult = (ok, why) => { say(ok ? ['Bien !', 'Joli !', 'Voilà !'][Math.floor(Math.random() * 3)] : 'Raté', why, 0.8, ok ? COL.mint : COL.rose); ok ? snd.tick(true) : snd.hit('bumper', 0.6, V(0, 0, 0)); if (ok) { pulseAll(0.5, 60); vibre(25); } consigne(); };
+atelier.onDone = () => { setTimeout(() => { if (atelier.on && atelier.over && state === 'jeu') { state = 'menu'; letGoAll(); drawDom(); if (xrOn) showPanel('menu'); } }, 500); };
+const astuce = () => xrOn ? atelier.d.ar : atelier.d.ecran;
+function consigne() { // fiche de l'exercice en cours
+  const a = atelier; if (!a.on) return; const g = a.guide, n = g ? g.list.length : 10;
+  $('c-nom').textContent = a.d.nom; $('c-but').textContent = a.d.but; $('c-aide').textContent = astuce();
+  $('c-points').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${g ? (i < g.i ? 'ok' : i === g.i ? 'ici' : '') : i < a.hist.length ? (a.hist[i] ? 'ok' : 'non') : i === a.hist.length ? 'ici' : ''}"></i>`).join('');
+  table.cible(a.k === 'coin' ? a.side : 0); boardDirty = true;
+}
+
 /* ---------- déroulé ---------- */
 function toMenu() { if (state === 'jeu') { state = 'menu'; letGoAll(); drawDom(); showPanel('menu'); } }
 let startOk = false;
 const aide = () => { $('aide').classList.remove('lu'); clearTimeout(aide.h); aide.h = setTimeout(() => $('aide').classList.add('lu'), 7000); };
 function play(resume) {
+  if (atelier.on) { if (resume && !atelier.over) { hidePanel(); state = 'jeu'; flat.pair = -1; drawDom(); boardDirty = true; return; } atelier.stop(); }
+  if (!vuGuide && (net.on ? !match.score[0] && !match.score[1] : !resume && (match.state === 'idle' || state === 'accueil'))) return guide(() => play(resume)); // première partie : trente secondes de prise en main
   if (net.on) { // à deux : la partie part quand les deux sont prêts
     apply(); replay.stop(); snd.init(); hidePanel(); msg = null; state = 'jeu'; over = null; flat.pair = -1; aide(); eveil(true);
     if (match.state === 'idle' || match.state === 'over') startOk = true;
@@ -1709,8 +1851,8 @@ function play(resume) {
   flat.pair = -1; aide(); eveil(true); if (!resume) { match.start(); match.t = 1.7; if (xrOn) say('À toi de jouer', 'manettes pointées vers la table', 1.2); }
   drawDom(); boardDirty = true;
 }
-function pause() { if (state !== 'jeu') return; if (vue === 'reglages') vue = avant; if (replay.on) { replay.stop(true); if (state !== 'jeu') return; } state = 'menu'; letGoAll(); bot.letGo(); showPanel('menu'); drawDom(); }
-function home() { replay.stop(); eveil(false); if (vue === 'reglages') vue = 'accueil'; letGoAll(); if (net.on) { state = 'menu'; hidePanel(); table.freeze(true); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); bot.setLevel(1, 'neutre'); match.start(); drawDom(); }
+function pause() { if (state !== 'jeu' || cine) return; if (atelier.on) { state = 'menu'; letGoAll(); showPanel('menu'); drawDom(); return; } if (vue === 'reglages') vue = avant; if (replay.on) { replay.stop(true); if (state !== 'jeu') return; } state = 'menu'; letGoAll(); bot.letGo(); showPanel('menu'); drawDom(); }
+function home() { atelier.stop(); table.cible(0); cine = false; replay.stop(); eveil(false); if (vue === 'reglages') vue = 'accueil'; letGoAll(); if (net.on) { state = 'menu'; hidePanel(); table.freeze(true); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); bot.setLevel(1, 'neutre'); match.start(); drawDom(); }
 function letGoAll() { table.mark(null); for (const h of hands) drop(h); for (const r of mine) if (r.held) sim.release(r); flat.pair = -1; }
 
 /* ============================================================
@@ -1835,8 +1977,10 @@ function backdrop(P) { // plaque émaillée : fond vert, filet crème
   const g = P.g; g.clearRect(0, 0, P.pw, P.ph); rr(g, 3, 3, P.pw - 6, P.ph - 6, 26); g.fillStyle = EMAIL.vert; g.fill(); rr(g, 19, 19, P.pw - 38, P.ph - 38, 16); g.lineWidth = 3; g.strokeStyle = EMAIL.filet; g.stroke(); P.btn = [];
 }
 function text(g, s, x, y, size, w = 400, c = EMAIL.creme, al = 'left', f = FONT) { g.font = `${w} ${size}px ${f}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+function wrap(g, s, x, y, w, size, lh, c) { g.font = `400 ${size}px ${FONT}`; let l = ''; for (const m of (s || '').split(' ')) { if (g.measureText(l + m).width > w && l) { text(g, l, x, y, size, 400, c); y += lh; l = ''; } l += m + ' '; } if (l) text(g, l, x, y, size, 400, c); }
 const sides = () => blue() ? [EMAIL.bleu, EMAIL.rouge] : [EMAIL.rouge, EMAIL.bleu];
 let page = 'menu';
+const bilan = () => { const [a, b] = carnet.vite, t = Math.max(a, b), [m, n] = carnet.manches; return [...(t ? [['Tir le plus rapide', `${a >= b ? 'Toi' : who()}, ${Math.round(t)} km/h`]] : []), ['Gamelles', `${carnet.gam[0]} à ${carnet.gam[1]}`], ...(carnet.demis[0] + carnet.demis[1] ? [['Buts des demis', `${carnet.demis[0]} à ${carnet.demis[1]}`]] : []), ...(m + n > (net.on ? 0 : 1) ? [['Manches', `${m} à ${n}`]] : [])]; };
 function drawMenu() {
   const P = panel, g = P.g, M = 60, W = P.pw - M * 2, fresh = match.state === 'idle' || match.state === 'over'; backdrop(P);
   const row = (o, y, h = 68) => { text(g, o.label, M, y + h / 2, 32, 400, EMAIL.doux); const x0 = 410, ww = P.pw - M - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; o.v.forEach((v, i) => button(P, x0 + i * (bw + 10), y, bw, h, v[1], cfg[o.k] === v[0], () => setOpt(o.k, v[0]))); };
@@ -1845,6 +1989,19 @@ function drawMenu() {
     text(g, 'Réglages', M, 92, 66, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 52, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
     let y = 168; for (const o of options()) if (o.k !== 'level' && o.k !== 'style') { row(o, y); y += 84; }
     if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, M, P.ph - 66, 28, 400, EMAIL.doux);
+    P.t.update(); return;
+  }
+  if (page === 'ateliers' && !atelier.on) {
+    text(g, 'Entraînement', M, 98, 78, 400, EMAIL.creme, 'left', AFFICHE); button(P, P.pw - M - 210, 58, 210, 76, 'Retour', false, () => { page = 'menu'; drawMenu(); });
+    let y = 176; for (const [k, d] of Object.entries(GESTES)) { button(P, M, y, W - 170, 112, d.nom, false, () => entrainer(k), false, d.but); const b = atelier.best[k]; text(g, b ? `${b}/10` : '–', P.pw - M, y + 56, 54, 400, b ? COL.mint : EMAIL.doux, 'right', AFFICHE); y += 126; }
+    button(P, M, y + 4, W, 82, 'Revoir le guide de départ', false, () => guide(finAtelier)); P.t.update(); return;
+  }
+  if (atelier.on) {
+    const a = atelier, list = Object.keys(GESTES), suite = list[(list.indexOf(a.k) + 1) % list.length];
+    text(g, a.over ? `${a.ok} sur 10` : a.d.nom, M, 100, 84, 400, EMAIL.creme, 'left', AFFICHE);
+    wrap(g, a.over ? (a.record ? 'Ton meilleur score sur ce geste.' : `Ton meilleur score : ${a.best[a.k] || a.ok} sur 10.`) : a.d.but, M, 190, W, 44, 54, EMAIL.creme); wrap(g, a.d.ar, M, 320, W, 40, 50, EMAIL.doux);
+    const y2 = P.ph - 160; if (a.guide) { button(P, M, y2, 420, 104, 'Reprendre', false, () => play(true), true); button(P, M + 434, y2, 420, 104, 'Passer le guide', false, () => { hidePanel(); state = 'jeu'; atelier.skip(); }); }
+    else { if (a.over) button(P, M, y2, 330, 104, 'Recommencer', false, () => entrainer(a.k), true); else button(P, M, y2, 330, 104, 'Reprendre', false, () => play(true), true); button(P, M + 344, y2, 380, 104, 'Suivant : ' + GESTES[suite].nom, false, () => entrainer(suite)); button(P, M + 738, y2, W - 738, 104, 'Terminer', false, finAtelier); }
     P.t.update(); return;
   }
   const title = over !== null ? (over === 0 ? 'Gagné !' : 'Perdu') : fresh ? (net.on ? 'Table ' + net.code : 'Babyfoot') : 'Pause';
@@ -1859,14 +2016,17 @@ function drawMenu() {
     });
     y += h + 32;
   }
-  if (!net.on) {
+  if (over !== null) { // bilan du match
+    for (const [l, v] of bilan()) { text(g, l, M, y + 26, 36, 400, EMAIL.doux); text(g, v, P.pw - M, y + 26, 40, 600, EMAIL.creme, 'right'); g.fillStyle = EMAIL.filet; g.fillRect(M, y + 54, W, 1.5); y += 66; }
+    if (carnet.beau) button(P, M, y + 6, W, 78, 'Revoir le plus beau but', false, () => beauBut(toMenu));
+  } else if (!net.on) {
     const o = opt('style'), bw = (W - 14) / 2, bh = fresh && over === null ? 128 : 104; o.v.forEach((v, i) => button(P, M + (i % 2) * (bw + 14), y + (i >> 1) * (bh + 14), bw, bh, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2])); y += bh * 2 + 44;
     row(opt('level'), y, 74); y += 104;
     if (fresh && over === null) text(g, 'Pour jouer à deux, quitte l’AR et choisis « Jouer à deux » sur la page.', M, y + 22, 28, 400, EMAIL.doux);
   } else { text(g, `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`, M, y + 40, 42); text(g, voix.err ? 'Micro refusé. Quitte l’AR pour l’autoriser, puis reviens.' : 'La partie démarre quand vous êtes prêts tous les deux.', M, y + 98, 38, 400, EMAIL.doux); }
   y = P.ph - 160; const go = net.on ? 'Je suis prêt' : over !== null ? 'Revanche' : fresh ? 'Jouer' : 'Reprendre';
-  const gw = fresh ? (net.on ? 330 : 520) : 330; button(P, M, y, gw, 104, go, false, () => play(!fresh), true);
-  let x = M + gw + 14; const small = [...(net.on ? [[voix.mic ? 'Micro ouvert' : 'Micro coupé', 216, () => voix.toggle()]] : fresh ? [] : [['Recommencer', 218, () => play(false)]]), ['Réglages', 180, () => { page = 'reglages'; drawMenu(); }], ['Déplacer', 180, () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]];
+  const gw = 330; button(P, M, y, gw, 104, go, false, () => play(!fresh), true);
+  let x = M + gw + 14; const small = [...(!net.on && fresh ? [['S’entraîner', 190, () => { page = 'ateliers'; drawMenu(); }]] : []), ...(net.on ? [[voix.mic ? 'Micro ouvert' : 'Micro coupé', 216, () => voix.toggle()]] : fresh ? [] : [['Recommencer', 218, () => play(false)]]), ['Réglages', 180, () => { page = 'reglages'; drawMenu(); }], ['Déplacer', 180, () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]];
   for (const [l, w, f] of small) { const ww = w || P.pw - M - x; button(P, x, y, ww, 104, l, false, f); x += ww + 12; }
   P.t.update();
 }
@@ -1879,13 +2039,18 @@ function drawPlacement() {
   button(P, 60, P.ph - 178, P.pw - 120, 118, 'La table est bien placée', false, placed, true);
   P.t.update();
 }
-function placed() { table.freeze(true); state = 'menu'; showPanel('menu'); pulseAll(0.4, 30); }
+function placed() { table.freeze(true); if (vue === 'atelier' && !net.on && !atelier.on) { entrainer(geste); return; } state = 'menu'; showPanel('menu'); pulseAll(0.4, 30); }
 function showPanel(k) { page = 'menu'; panel.kind = k; panel.m.isVisible = xrOn; board.m.isVisible = false; for (const h of hands) { h.hot = null; h.drag = null; } if (!xrOn) return; k === 'menu' ? drawMenu() : drawPlacement(); }
 function hidePanel() { panel.kind = ''; panel.m.isVisible = false; for (const h of hands) { h.ray.isVisible = false; h.hot = null; } }
 function drawBoard() {
   const P = board, g = P.g; g.clearRect(0, 0, P.pw, P.ph);
   if (msg && performance.now() < msg.until) { rr(g, 4, 4, P.pw - 8, P.ph - 8, 26); g.fillStyle = EMAIL.vert; g.fill(); rr(g, 18, 18, P.pw - 36, P.ph - 36, 16); g.lineWidth = 3; g.strokeStyle = EMAIL.filet; g.stroke(); let z = 118; g.font = `400 ${z}px ${AFFICHE}`; const w = g.measureText(msg.t).width; if (w > P.pw - 90) z *= (P.pw - 90) / w; text(g, msg.t, P.pw / 2, msg.sub ? 136 : 172, z, 400, msg.c, 'center', AFFICHE); if (msg.sub) text(g, msg.sub, P.pw / 2, 252, 50, 400, EMAIL.creme, 'center'); }
-  else {
+  else if (atelier.on) { // fiche d'exercice : nom, but, points
+    msg = null; const a = atelier, G = a.guide, n = G ? G.list.length : 10; rr(g, 4, 4, P.pw - 8, P.ph - 8, 26); g.fillStyle = EMAIL.vert; g.fill(); rr(g, 18, 18, P.pw - 36, P.ph - 36, 16); g.lineWidth = 3; g.strokeStyle = EMAIL.filet; g.stroke();
+    text(g, a.d.nom, 52, 76, 70, 400, EMAIL.creme, 'left', AFFICHE); wrap(g, a.d.but, 52, 142, P.pw - 104, 40, 46, EMAIL.creme); wrap(g, a.d.ar, 52, 232, P.pw - 104, 34, 40, EMAIL.doux);
+    for (let i = 0; i < n; i++) { const x = P.pw - 60 - (n - 1 - i) * 40; g.beginPath(); g.arc(x, 74, 13, 0, 7); const done = G ? i < G.i : i < a.hist.length, ok = G ? i < G.i : a.hist[i]; g.lineWidth = 3; g.strokeStyle = EMAIL.creme; if (done) { g.fillStyle = ok ? COL.mint : EMAIL.rouge; g.fill(); } g.stroke(); }
+    if (G) text(g, 'A ou X pour passer', P.pw - 52, 308, 28, 400, EMAIL.doux, 'right');
+  } else {
     msg = null; const c = sides(), m = P.pw / 2; rr(g, 4, 4, P.pw - 8, P.ph - 8, 26); g.save(); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, m, P.ph); g.fillStyle = c[1]; g.fillRect(m, 0, m, P.ph); g.restore();
     text(g, 'Toi', 56, 172, 64); text(g, who(), P.pw - 56, 172, 64, 400, EMAIL.creme, 'right');
     text(g, `${match.score[0]}`, m - 46, 180, 230, 400, EMAIL.creme, 'right', AFFICHE); text(g, `${match.score[1]}`, m + 46, 180, 230, 400, EMAIL.creme, 'left', AFFICHE);
@@ -1922,7 +2087,7 @@ const flat = { pair: -1, dz: 0, th: 0, id: null, x: 0, y: 0, down: 0, far: 0, sh
 const tirer = () => { if (state === 'jeu' && !xrOn && !flat.shot) flat.shot = 1e-3; };
 function flatUpdate(dt) {
   const b = sim.ball, x = b.on ? b.x + b.vx * 0.05 : 0;
-  let p = flat.pair; const w = x < -0.16 ? 0 : x > 0.14 ? 2 : 1;
+  const force = atelier.on ? atelier.d.pair : undefined; let p = flat.pair; const w = force !== undefined ? force : x < -0.16 ? 0 : x > 0.14 ? 2 : 1; if (force !== undefined) p = w;
   if (p < 0 || w !== p && !(p === 0 && x < -0.13) && !(p === 2 && x > 0.11)) { p = w; }
   if (p !== flat.pair) { flat.pair = p; mine.forEach((r, i) => { const on = i === p || i === p + 1; if (on && !r.held) { sim.grab(r); r.goal = r.s; } if (!on && r.held) sim.release(r); }); table.mark(mine.filter(r => r.held)); }
   const k = flat.keys; flat.dz += ((k.ArrowDown || k.s ? 1 : 0) - (k.ArrowUp || k.z || k.w ? 1 : 0)) * 0.55 * dt;
@@ -1998,8 +2163,14 @@ function update(now) {
     else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); }
     if (state === 'jeu') for (const h of hands) { if (h.ok) hold(h); }
   }
-  sim.recOn = state === 'jeu'; sim.vis = net.on ? net.off : null;
-  if (net.on) duo(dt, now); else
+  sim.recOn = state === 'jeu' && !atelier.on && !cine;
+  if (carnet.attend && sim.time - carnet.attend.t > 0.6) { const a = carnet.attend; carnet.attend = null; const k = replay.quiet(a.team, Math.max(a.shot, a.t - 2.5), a.t); if (k) replay.onClip(k); }
+  sim.vis = net.on ? net.off : null;
+  if (atelier.on) { // entraînement ou guide
+    if (net.on) { net.setReady(false); net.before(dt); }
+    if (state === 'jeu') { if (!xrOn) flatUpdate(dt); atelier.before(dt); sim.step(dt, h => atelier.update(h)); if (xrOn && atelier.guide && hands.some(h => h.ok && h.aDown)) atelier.skip(); }
+    else { const on = sim.ball.on; sim.ball.on = false; sim.step(dt); sim.ball.on = on; }
+  } else if (net.on) duo(dt, now); else
   if (state === 'accueil') { demoBot.update(dt); bot.update(dt); sim.step(dt, h => match.update(h)); }
   else if (state === 'jeu') { if (!xrOn) flatUpdate(dt); bot.update(dt); sim.step(dt, h => { if (!replay.on) match.update(h); }); }
   else if (state === 'placement' || state === 'menu') { const on = sim.ball.on; sim.ball.on = false; sim.step(dt); sim.ball.on = on; }
@@ -2026,7 +2197,7 @@ function update(now) {
   }
   table.setScore(match.score, 1 - Math.exp(-dt * 7));
   if (xrOn) {
-    board.m.isVisible = state === 'jeu'; { const x = replay.shown ? replay.g * 0.72 : net.on ? -0.66 : 0; board.m.position.x = x; board.m.rotation.y = -x * 0.62; } board.m.position.y += ((replay.on && replay.shown ? 1.52 : 1.26) - board.m.position.y) * (1 - Math.exp(-dt * 8)); if (msg && performance.now() > msg.until) boardDirty = true;
+    board.m.isVisible = state === 'jeu'; board.m.scaling.setAll(atelier.on ? 1.5 : 1); { const x = replay.shown ? replay.g * 0.72 : net.on ? -0.66 : 0; board.m.position.x = x; board.m.rotation.y = -x * 0.62; } board.m.position.y += ((replay.on && replay.shown ? 1.52 : atelier.on ? 1.34 : 1.26) - board.m.position.y) * (1 - Math.exp(-dt * 8)); if (msg && performance.now() > msg.until) boardDirty = true;
     if (boardDirty && board.m.isVisible) { boardDirty = false; drawBoard(); }
   } else {
     demoT += dt; const port = innerWidth < innerHeight;
@@ -2053,7 +2224,7 @@ function local(p, q, o) { // pose du monde vers la table (y depuis le sol)
 }
 const avH = new Array(7).fill(0), avP = [new Array(7).fill(0), new Array(7).fill(0)];
 function duo(dt, now) {
-  net.setReady(state === 'jeu'); net.before(dt);
+  net.setReady(state === 'jeu' && !cine); net.before(dt);
   if (state === 'jeu' && !xrOn) flatUpdate(dt);
   if (net.live) {
     if (net.host && startOk && (match.state === 'idle' || match.state === 'over')) { startOk = false; net.begin(); match.t = 1.9; }
@@ -2068,6 +2239,7 @@ const blue = () => net.on && !net.host; // l'invité porte le bleu sur les deux 
 function teams() { const b = blue(); table.swapTeams(b); avatar.color(b ? '#b3262e' : '#1f57b8'); document.body.classList.toggle('bleu', b); boardDirty = true; }
 net.onEvent = (e, v) => {
   if (e === 'connecte' || e === 'parti') teams();
+  if (e === 'parti' && atelier.on) atelier.stop();
   if (e === 'coupe') { voix.cut(); replay.stop(); msg = null; if (state === 'jeu') say('Liaison coupée', 'on garde la table, ton ami revient', 600, COL.rose); drawDom(); boardDirty = true; return; }
   if (e === 'retour' || (e === 'connecte' && net.resume)) { // reprise : le score de l'hôte fait foi
     const q = net.resume; net.resume = null; if (e === 'connecte') net.keep = q;
@@ -2076,22 +2248,22 @@ net.onEvent = (e, v) => {
   if (e === 'retour') { if (net.host && !['idle', 'over'].includes(match.state)) match.serve(1.5); msg = null; $('annonce').classList.remove('on'); if (state === 'jeu') say('Te revoilà', '', 1.2); voix.back(); drawDom(); if (xrOn && panel.m.isVisible) showPanel(panel.kind); boardDirty = true; return; }
   if (e === 'connecte') { replay.stop(); demoBot.letGo(); bot.letGo(); letGoAll(); match.stop(); match.net = net; match.score = [0, 0]; over = null; startOk = false; if (net.keep) { const q = net.keep; net.keep = null; if (net.host) match.score = [num(q.s[0], 0, 10), num(q.s[1], 0, 10)]; if (q.jeu) { match.state = 'attente'; if (!net.host) match.score = q.garde ? [num(q.s[0], 0, 10), num(q.s[1], 0, 10)] : match.score; } } if (state !== 'placement') state = 'menu'; vue = 'duo'; apply(); snd.tick(true); if (xrOn) showPanel('menu'); }
   else if (e === 'parti') { voix.quit(); for (const r of net.foe) { sim.release(r); r.nets = undefined; } replay.stop(); letGoAll(); match.stop(); match.score = [0, 0]; over = null; apply(); say('Ton ami est parti', '', 4, COL.rose); vue = 'duo'; if (xrOn) { state = 'menu'; showPanel('menu'); } else home(); }
-  else if (e === 'pret') { if (state === 'jeu') { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say('Ton ami est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
+  else if (e === 'pret') { if (state === 'jeu' && !atelier.on) { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say('Ton ami est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
   drawDom(); boardDirty = true;
 };
 net.onChange = () => drawDom();
-net.onVoice = m => voix.signal(m);
+net.onVoice = m => m.k === 'guide' ? (net.apprend = !!m.v, drawDom()) : voix.signal(m);
 voix.onChange = () => { drawDom(); boardDirty = true; if (xrOn && panel.kind === 'menu') drawMenu(); };
 const cadre = window.self !== window.top;
 let vue = 'accueil', avant = 'accueil', arOk = false;
 const aller = v => { avant = vue; vue = v; drawDom(); $('menu').scrollTop = 0; };
-const ecran = () => vue === 'reglages' ? 'reglages' : net.on ? 'duo' : state === 'menu' ? 'pause' : vue;
+const ecran = () => vue === 'reglages' ? 'reglages' : atelier.on ? 'exercice' : net.on ? 'duo' : state === 'menu' ? 'pause' : vue;
 function duoDom() {
   const s = net.status, wait = s === 'attente';
   $('maj').hidden = !(net.old || nouvelle); $('b-micro').hidden = $('micro').hidden = !net.on; const mt = voix.err || (voix.mic ? 'Micro ouvert' : 'Micro coupé'); $('b-micro').textContent = voix.err ? mt : voix.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'; $('b-micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-label', voix.mic ? 'Couper le micro' : 'Ouvrir le micro');
   $('libre').hidden = $('venir').hidden = cadre || net.on || ['ouverture', 'attente', 'recherche'].includes(s);
   $('ticket').hidden = $('copier').hidden = net.on || !wait; $('lecode').textContent = net.code; $('places').hidden = !net.on;
-  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
+  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : net.apprend ? 'Découvre les gestes' : match.state === 'over' ? 'Pas encore prêt' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
   $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `Tu joues les ${net.host ? 'rouges' : 'bleus'}. La partie démarre quand vous êtes prêts tous les deux.` : '')
     : s === 'ouverture' ? 'On prépare la table…' : wait ? net.note || 'Garde cette page ouverte. Dès qu’il arrive, tu pourras lancer la partie.' : s === 'recherche' ? `On cherche la table ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami a quitté la table.' : '';
 }
@@ -2135,24 +2307,33 @@ const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i)
 function drawDom() {
   const e = ecran(), menu = state === 'menu', opt = k => OPTIONS.find(o => o.k === k), fini = match.state === 'over', deb = match.state === 'idle';
   document.body.dataset.etat = state;
-  for (const q of document.querySelectorAll('#menu section')) q.hidden = q.dataset.v !== e;
-  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'solo' ? 'Jouer seul' : e === 'duo' ? (net.on ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : deb ? 'Table ' + net.code : 'Pause') : 'Jouer à deux') : e === 'pause' ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : 'Pause') : 'Babyfoot';
+  if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; }
+  for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
+  const A = atelier, ordre = Object.keys(GESTES).filter(k => arOk || !GESTES[k].arSeul); if (!ordre.includes(geste)) geste = 'arret';
+  document.body.classList.toggle('exo', A.on); $('consigne').hidden = !(A.on && state === 'jeu'); $('passer').hidden = !(A.on && A.guide && state === 'jeu'); $('marque').hidden = A.on;
+  if (e === 'duo' && (!net.on || deb)) $('fin').hidden = true;
+  $('stats').innerHTML = over !== null ? bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('') : ''; $('revoir').hidden = !(over !== null && carnet.beau);
+  $('gestes').innerHTML = ordre.map(k => `<button type="button" data-g="${k}" aria-pressed="${k === geste}"><b>${GESTES[k].nom}</b><span>${GESTES[k].but}</span><em>${A.best[k] ? A.best[k] + '/10' : '–'}</em></button>`).join('');
+  for (const b of $('gestes').children) b.onclick = () => { geste = b.dataset.g; drawDom(); };
+  if (e === 'exercice') { const n = ordre[(ordre.indexOf(A.k) + 1) % ordre.length]; $('x-texte').textContent = A.over ? (A.record ? 'C’est ton meilleur score sur ce geste.' : `Ton meilleur score est ${A.best[A.k] || A.ok} sur 10.`) : A.d.but; $('x-aide').textContent = astuce(); $('x-go').textContent = A.over ? 'Recommencer' : 'Reprendre'; $('x-go').onclick = () => A.over ? entrainer(A.k) : play(true); $('x-suite').hidden = !!A.guide; $('x-suite').textContent = 'Suivant : ' + (GESTES[n] ? GESTES[n].nom : ''); $('x-suite').onclick = () => entrainer(n); $('x-fin').textContent = A.guide ? 'Passer le guide' : 'Terminer'; $('x-fin').onclick = () => A.guide ? (state = 'jeu', A.skip()) : finAtelier(); }
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Jouer seul' : e === 'duo' ? (net.on ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : deb ? 'Table ' + net.code : 'Pause') : 'Jouer à deux') : e === 'pause' ? (over === 0 ? 'Gagné !' : over === 1 ? 'Perdu' : 'Pause') : 'Babyfoot';
   $('sous').textContent = e === 'accueil' ? (arOk ? 'Le premier à dix. Prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? 'Le premier à dix. Pour jouer en AR, ouvre cette page dans un casque Quest.' : 'Le premier à dix. L’AR demande une adresse en https.') : e === 'duo' && !net.on && !net.status ? 'Deux casques, ou un casque et un écran.' : '';
-  $('sous').hidden = !$('sous').textContent; $('arriere').hidden = !(e === 'reglages' || (!net.on && !menu && (e === 'solo' || e === 'duo') && !['ouverture', 'attente', 'recherche'].includes(net.status)));
+  $('sous').hidden = !$('sous').textContent; $('arriere').hidden = !(e === 'reglages' || (!net.on && !menu && (e === 'solo' || e === 'duo' || e === 'atelier') && !['ouverture', 'attente', 'recherche'].includes(net.status)));
   $('habitues').innerHTML = opt('style').v.map((v, i) => `<button type="button" id="o-style-${i}" aria-pressed="${cfg.style === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join('');
   $('o-solo').innerHTML = segment(opt('level')); $('options').innerHTML = options().filter(o => !o.xr && o.k !== 'level' && o.k !== 'style').map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { const id = `o-${o.k}-${i}`, b = $(id); if (b) b.onclick = () => { setOpt(o.k, v[0]); $(id).focus(); }; });
   duoDom();
-  const jouer = e === 'solo' || e === 'pause' || (e === 'duo' && net.on), reprise = menu && over === null && !deb; document.querySelector('.go').hidden = !jouer;
-  $('ar').hidden = !arOk; $('essai').textContent = fini ? 'Revanche sur cet écran' : reprise ? 'Reprendre sur cet écran' : 'Jouer sur cet écran'; $('ar').textContent = fini ? 'Revanche en AR' : reprise ? 'Reprendre en AR' : 'Jouer en AR';
+  const jouer = e === 'atelier' || e === 'solo' || e === 'pause' || (e === 'duo' && net.on), reprise = menu && over === null && !deb; document.querySelector('.go').hidden = !jouer;
+  $('ar').hidden = !arOk; $('essai').textContent = e === 'atelier' ? 'Commencer sur cet écran' : fini ? 'Revanche sur cet écran' : reprise ? 'Reprendre sur cet écran' : 'Jouer sur cet écran'; $('ar').textContent = e === 'atelier' ? 'Commencer en AR' : fini ? 'Revanche en AR' : reprise ? 'Reprendre en AR' : 'Jouer en AR';
   const f = !arOk || (menu && !net.on); $('essai').classList.toggle('fort', f); $('ar').classList.toggle('fort', !f); if (f) $('essai').after($('ar')); else $('ar').after($('essai'));
   $('b-moi').textContent = match.score[0]; $('b-lui').textContent = match.score[1]; $('b-nom').textContent = $('nb').textContent = who();
-  $('regler').hidden = e === 'reglages'; $('retour').hidden = !(e === 'pause'); $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
+  $('regler').hidden = e === 'reglages' || e === 'exercice'; $('changer').hidden = !(e === 'pause' && over !== null); $('relire').hidden = e !== 'atelier'; $('retour').hidden = !(e === 'pause'); $('annuler').hidden = !(e === 'duo' && (net.on || ['ouverture', 'attente', 'recherche'].includes(net.status))); $('annuler').textContent = net.on ? 'Quitter la table' : 'Annuler';
 }
 $('v-solo').onclick = () => aller('solo'); $('v-duo').onclick = () => { if (net.status === 'parti' || net.status === 'erreur') net.status = ''; aller('duo'); }; $('regler').onclick = () => aller('reglages');
 $('arriere').onclick = () => { if (vue === 'reglages') { vue = avant === 'reglages' ? 'accueil' : avant; } else { vue = 'accueil'; net.status = ''; } drawDom(); };
 $('ar').onclick = enterAR;
-$('essai').onclick = () => play(state === 'menu' && over === null);
+$('essai').onclick = () => vue === 'atelier' && state === 'accueil' ? entrainer(geste) : play(state === 'menu' && over === null && match.state !== 'idle');
+$('v-atelier').onclick = () => aller('atelier'); $('passer').onclick = () => atelier.skip(); $('revoir').onclick = () => beauBut(toMenu); $('changer').onclick = () => { vue = 'solo'; home(); }; $('relire').onclick = () => guide(finAtelier);
 $('pause').onclick = pause;
 $('retour').onclick = home;
 addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
