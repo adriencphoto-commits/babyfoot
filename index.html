@@ -36,6 +36,7 @@ fieldset button[aria-pressed=true]{background:#e9f7f1;color:#10161a;font-weight:
 #annonce.on{opacity:1}#annonce small{display:block;font-size:16px;font-weight:500;color:#fff}.ralenti #aide{display:none!important}
 [data-etat=jeu] #menu{display:none}[data-etat=jeu] #jeu{display:flex}[data-etat=jeu] #aide{display:block}
 #retour{display:none}[data-etat=menu] #retour{display:block}[data-etat=menu] #info{display:none}
+.ralenti #vue{filter:saturate(1.06)}body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;transition:height .35s;z-index:1;pointer-events:none}body::before{top:0}body::after{bottom:0}.ralenti::before,.ralenti::after{height:9vh}#annonce,#jeu{z-index:2}
 .xr #menu,.xr #jeu,.xr #aide,.xr #annonce{display:none!important}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--fond);color:var(--doux);z-index:9}
 @media(orientation:portrait),(max-width:760px){#menu{left:16px;top:auto;bottom:16px;transform:none;width:calc(100vw - 32px);max-height:62dvh;padding:20px}.go{margin:14px 0 16px}}
@@ -95,6 +96,8 @@ const ROD_DEF = [
 const MAN_BOX = [[0.0080, -0.078, -0.050, 0.0120, 0.003], [0.0070, -0.050, 0.036, 0.0135, 0.004]];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
+const CHUTE = { y0: -0.118, slope: 0.28, end: T.L / 2 - 0.085 }; // goulotte : pente vers le centre de la table
+
 class Sim {
   constructor() {
     this.rods = ROD_DEF.map((d, i) => {
@@ -112,10 +115,29 @@ class Sim {
     this.acc = 0; this.time = 0;
     this.touch = { rod: -1, team: -1, t: -9, byTeam: [{ rod: -1, t: -9 }, { rod: -1, t: -9 }] };
     this.C = []; for (let i = 0; i < 16; i++) this.C.push({});
-    this.nc = 0;
+    this.nc = 0; this.chute = null; this.chuteEnd = 0;
   }
   setBall(x, y, z, vx = 0, vy = 0, vz = 0) {
+    this.chute = null;
     Object.assign(this.ball, { x, y, z, vx, vy, vz, wx: 0, wy: 0, wz: 0, on: true });
+  }
+  /* But : la balle continue sa route, tombe sur la goulotte et roule sous le terrain. */
+  drop() { const b = this.ball; this.chute = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, sx: Math.sign(b.x) || 1, t: 0, hid: false, clac: 0 }; this.chuteEnd = 0; }
+  stepChute(h) {
+    const c = this.chute, R = T.ballR, hl = T.L / 2; c.t += h; if (c.hid) return;
+    c.vy -= PHY.g * h; c.x += c.vx * h; c.y += c.vy * h; c.z += c.vz * h;
+    let ax = c.x * c.sx, va = c.vx * c.sx;
+    if (ax > hl + T.goalDepth - R) { ax = hl + T.goalDepth - R; if (va > 0) va *= -0.25; }
+    if (c.y > -0.02 - R && ax < hl + 0.02 + R * 0.8) { ax = Math.max(ax, hl + 0.02 + R * 0.6); if (va < 0) va *= -0.2; } // bord du terrain
+    if (Math.abs(c.z) > T.goalHalf - R + 0.006) { c.z = Math.sign(c.z) * (T.goalHalf - R + 0.006); c.vz *= -0.4; }
+    const s = CHUTE.slope, n = Math.hypot(1, s), ys = CHUTE.y0 + s * (ax - hl) + R * n;
+    if (c.y < ys) {
+      c.y = ys; const vn = (c.vy - s * va) / n;                 // normale (-s, 1)/n
+      if (vn < 0) { if (vn < -0.35 && c.t - c.clac > 0.05) { c.clac = c.t; this.events.push({ k: 'chute', v: -vn, rod: -1, x: c.x, y: c.y, z: c.z }); } const j = -(1 + (vn < -0.35 ? 0.28 : 0)) * vn / n; va -= s * j; c.vy += j; }
+      c.vz *= 1 - 1.5 * h; c.wz = -va * c.sx / R; c.wx = c.vz / R; c.wy = 0;
+    }
+    c.x = ax * c.sx; c.vx = va * c.sx;
+    if (ax < CHUTE.end || c.t > 2.5) { c.hid = true; c.th = c.t; this.chuteEnd = this.time; }
   }
   /* Avance de `dt` secondes ; les consignes sont interpolées sur la durée. */
   step(dt) {
@@ -341,7 +363,9 @@ class Sim {
         if (c.rod) { const r = c.rod; r.th -= j * (c.rx * c.ny - c.ry * c.nx) / r.I; r.s -= j * c.nz / r.m; }
       }
     }
-    if (this.rec && this.recOn && b.on && (this.tick = (this.tick | 0) + 1) % 8 === 0) this.rec.push(this);
+    if (this.chute) this.stepChute(h);
+    const seen = b.on ? b : this.chute && !this.chute.hid ? this.chute : null;
+    if (this.rec && this.recOn && seen && (this.tick = (this.tick | 0) + 1) % 8 === 0) this.rec.push(this, seen);
     for (const r of this.rods) {
       r.th += r.w * h; r.s += r.vs * h;
       if (Math.abs(r.s) > r.travel) {
@@ -365,7 +389,7 @@ class Match {
     this.on = () => {}; this.dead = 0; this.stats = { gamelle: 0, demi: 0, dead: 0, out: 0 };
   }
   start() { this.score = [0, 0]; this.server = Math.random() < 0.5 ? 0 : 1; this.serve(); this.on('start'); }
-  stop() { this.state = 'idle'; this.sim.ball.on = false; }
+  stop() { this.state = 'idle'; this.sim.ball.on = false; this.sim.chute = null; }
   serve(d = 1.3) { this.state = 'serve'; this.t = d; this.sim.ball.on = false; this.inGoal = null; this.dead = 0; }
   update(dt) {
     const s = this.sim, b = s.ball;
@@ -412,7 +436,7 @@ class Match {
     return opp.t < mine.t || opp.t - mine.t < 0.5; // déviation adverse tolérée
   }
   goal(team) {
-    this.sim.ball.on = false;
+    this.sim.drop(); this.sim.ball.on = false;
     const demi = this.isDemi(team);
     if (this.net && !this.net.claim('but', team, demi)) return; // à deux : l'autre ou l'hôte décide
     this.score1(team, demi);
@@ -447,6 +471,12 @@ const LEVELS = [
   { name: 'Patron',   lat: 0.12, slide: 2.1,  kick: 56, noise: 0.004, swap: 0.24, think: 0.5, tap: 0.85, read: 0.85, jit: 0.010, trap: 0.85 },
   { name: 'Champion', lat: 0.07, slide: 3.2,  kick: 78, noise: 0.002, swap: 0.15, think: 0.3, tap: 1.00, read: 1.00, jit: 0.005, trap: 1.00 },
 ];
+// Les habitués du bistrot : même niveau, jeu très différent
+const STYLES = {
+  gege: { name: 'Gégé', on: L => ({ kick: L.kick * 1.3, tap: L.tap * 0.15, think: L.think * 0.45, noise: L.noise * 1.5, trap: L.trap * 0.75, jit: L.jit * 1.3, pass: 0, feint: 0 }) },          // le bourrin : il arme et il tire, de partout
+  mado: { name: 'Mado', on: L => ({ lat: L.lat * 0.82, slide: L.slide * 1.12, jit: L.jit * 0.45, trap: Math.min(1, L.trap * 1.3), read: Math.min(1, L.read * 1.2), think: L.think * 1.5, kick: L.kick * 0.85, pass: 0.35, feint: 0 }) }, // la muraille : elle attend l'erreur
+  nino: { name: 'Nino', on: L => ({ tap: Math.min(1, L.tap * 1.3 + 0.25), noise: L.noise * 0.75, think: L.think * 0.85, kick: L.kick * 0.95, jit: L.jit * 1.15, pass: 0.95, feint: 0.55 }) },    // le technicien : passes, feintes, tirs en coin
+};
 class Bot {
   constructor(sim, team, level = 1) {
     this.sim = sim; this.team = team; this.dir = team === 0 ? 1 : -1;
@@ -456,7 +486,7 @@ class Bot {
     this.pair = -1; this.t = 0; this.pos = null;
     this.jz = [0, 0, 0, 0]; this.jt = 0;
   }
-  setLevel(l) { this.level = l; this.L = LEVELS[l]; }
+  setLevel(l, style = this.style) { this.level = l; this.style = style; const L = LEVELS[l], s = STYLES[style]; this.L = Object.assign({ pass: L.tap * 0.6, feint: 0 }, L, s ? s.on(L) : null); }
   letGo() { for (const h of this.hands) { if (h.rod) this.sim.release(h.rod); h.rod = h.want = null; } this.pair = -1; this.pos = null; }
 
   see(dt) { // la balle telle que le bot la perçoit : en retard, puis extrapolée
@@ -616,12 +646,14 @@ class Bot {
     const aligned = Math.abs(mz() - aim) < 0.006 + L.noise && Math.abs(mz() - zc) < 0.027;
     const still = Math.abs(b.vz) < 0.06, stuck = P.t > 3.5;
     const good = P.zT === null || Math.abs(zc - P.zT) < 0.014 || still || stuck || (P.zT - zc) * P.sg < 0;
+    if (P.feint > 0 && aligned && still) P.fgo = true;
+    if (P.fgo && P.feint > 0) { P.feint -= dt; this.move(r, goS(zc + Math.sin(P.feint * 37) * 0.030), back, dt, 24); return; } // feinte : le joueur s'agite derrière la balle
     if (aligned && good && Math.abs(bx) < 0.077) { P.mode = 'kick'; P.kt = 0; P.drag = bx < -0.043; }
   }
   plan(r, b) {
     const L = this.L, P = this.pos, i = this.rods.indexOf(r), xf = b.x;
     P.err = (Math.random() + Math.random() - 1) * L.noise * 1.6;
-    P.mode = 'line'; P.zT = null; P.sg = 1; P.soft = i === 2 && Math.random() < L.tap * 0.6;
+    P.mode = 'line'; P.zT = null; P.sg = 1; P.soft = i === 2 && Math.random() < L.pass; P.feint = !P.soft && i >= 2 && Math.random() < L.feint ? 0.34 : 0;
     if (Math.random() > L.tap) return;
     const zm = r.zs[P.k === undefined ? this.man(r, b.z).k : P.k], att = i === 3;
     let best = null, bc = 1e9;
@@ -739,6 +771,7 @@ function buildTable(scene, sim) {
   const mField = pbr('lino', '#ffffff', 0, 0.58, fieldTex(scene));
   const mRamp = pbr('coin', '#1d633a', 0, 0.58);
   const mChrome = pbr('chrome', '#f2f3f5', 1, 0.09);
+  const mFelt = pbr('feutre', '#8e2430', 0, 0.9);
   const mBlack = pbr('noir', '#16171a', 0, 0.48);
   const mPaint = pbr('peinture', '#ffffff', 0.05, 0.27);
   const mPlate = pbr('tole', '#8d9298', 1, 0.42);
@@ -762,7 +795,7 @@ function buildTable(scene, sim) {
     const N = 4, pos = [], nor = [], uv = [], ind = [], h = [sx / 2, sy / 2, sz / 2], st = [-1, -0.999, -0.5, 0.5, 0.999, 1];
     for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) {
       const a = (ax + 1) % 3, b = (ax + 2) % 3, o = pos.length / 3, G = [-1, -0.5, 0, 0.5, 1].map(q => q);
-      const cu = k => [-h[k], -h[k] + r * 0.45, -h[k] + r, h[k] - r, h[k] - r * 0.45, h[k]];
+      const cu = k => r <= 0.003 ? [-h[k], -h[k] + r, h[k] - r, h[k]] : [-h[k], -h[k] + r * 0.45, -h[k] + r, h[k] - r, h[k] - r * 0.45, h[k]];
       const U = cu(a), W = cu(b);
       for (const v of W) for (const u of U) {
         const c = [0, 0, 0]; c[ax] = s * h[ax]; c[a] = u; c[b] = v;
@@ -772,20 +805,28 @@ function buildTable(scene, sim) {
         pos.push(...P); nor.push(n[0] / l, n[1] / l, n[2] / l);
         if (vertical) uv.push(P[1] / 0.6, (P[0] + P[2]) / 0.5); else if (ax === 0) uv.push(P[2] / 0.6, P[1] / 0.5); else if (ax === 1) uv.push(sz > sx ? P[2] / 0.6 : P[0] / 0.6, sz > sx ? P[0] / 0.5 : P[2] / 0.5); else uv.push(P[0] / 0.6, P[1] / 0.5);
       }
-      for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const q = o + j * 6 + i; s > 0 ? ind.push(q, q + 6, q + 1, q + 1, q + 6, q + 7) : ind.push(q, q + 1, q + 6, q + 1, q + 7, q + 6); }
+      const M = U.length; for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) { const q = o + j * M + i; s > 0 ? ind.push(q, q + M, q + 1, q + 1, q + M, q + M + 1) : ind.push(q, q + 1, q + M, q + 1, q + M + 1, q + M); }
     }
     return raw(pos, ind, nor, uv);
   };
   const raw = (pos, ind, nor, uv, col) => { const m = new B.Mesh('m', scene), v = new B.VertexData(); v.positions = pos; v.indices = ind; v.normals = nor; if (uv) v.uvs = uv; if (col) v.colors = col; v.applyToMesh(m); return m; };
 
   // Meuble : panneaux, moulures arrondies, cornières, pieds fuselés
-  const wood = [], trim = [], legs = [], feet = [], black = [], chrome = [], plate = [], rim = T.wallH + 0.018, base = -0.17, hh = rim - 0.012 - base, cy = base + hh / 2, legH = FIELD_H + base - 0.022;
+  const wood = [], trim = [], legs = [], feet = [], felt = [], trim2 = [], black = [], chrome = [], plate = [], rim = T.wallH + 0.018, base = -0.17, hh = rim - 0.012 - base, cy = base + hh / 2, legH = FIELD_H + base - 0.022;
   const cap = 0.021, capY = rim - cap / 2;
   for (const s of [-1, 1]) {
     wood.push(box(ex * 2, hh, WALL_T - 0.006, 0, cy, s * (hw + 0.006 + (WALL_T - 0.006) / 2), mWood));
     wood.push(box(0.03, hh, hw * 2, s * (ex - 0.015), cy, 0, mWood));
     trim.push(rbox(ex * 2 + 0.014, cap, WALL_T + 0.008, 0, capY, s * (hw + (WALL_T + 0.008) / 2), 0.007));
-    trim.push(rbox(ex - hl + 0.006, cap, hw * 2, s * (hl + (ex - hl + 0.006) / 2), capY, 0, 0.004));
+    { // tablette de fond, ajourée au-dessus du but : on voit la balle tomber
+      const A = 0.018, Z = 0.092, E = ex - hl + 0.006, O = 0.107;
+      trim.push(rbox(A, cap, Z * 2 + 0.002, s * (hl + A / 2), capY, 0, 0.003), rbox(E - O, cap, Z * 2 + 0.002, s * (hl + O + (E - O) / 2), capY, 0, 0.003));
+      for (const q of [-1, 1]) {
+        trim.push(rbox(E, cap, hw - Z, s * (hl + E / 2), capY, q * (Z + (hw - Z) / 2), 0.004));
+        chrome.push(rbox(O - A + 0.004, 0.005, 0.005, s * (hl + (A + O) / 2), rim + 0.0012, q * Z, 0.002));
+      }
+      for (const x of [A, O]) chrome.push(rbox(0.005, 0.005, Z * 2 + 0.005, s * (hl + x), rim + 0.0012, 0, 0.002));
+    }
     trim.push(rbox(ex * 2 + 0.012, 0.024, 0.012, 0, base + 0.014, s * (out + 0.001), 0.005));
     trim.push(rbox(0.012, 0.024, out * 2, s * (ex + 0.001), base + 0.014, 0, 0.005));
     for (const q of [-1, 1]) {
@@ -830,15 +871,25 @@ function buildTable(scene, sim) {
   }
   for (const s of [-1, 1]) {
     const g = T.goalHalf, d = T.goalDepth;
-    black.push(box(d, 0.004, g * 2 + 0.03, s * (hl + d / 2), -0.10, 0, mBlack));
-    plate.push(box(0.004, T.goalH + 0.10, g * 2 + 0.03, s * (hl + d), (T.goalH - 0.10) / 2, 0, mPlate));
+    plate.push(box(0.004, T.goalH + 0.115, g * 2 + 0.03, s * (hl + d), (T.goalH - 0.115) / 2, 0, mPlate));
+    // goulotte feutrée qui ramène la balle sous le terrain
+    { const L = 0.21, m = box(L, 0.004, g * 2 + 0.03, s * (hl + 0.005), CHUTE.y0 + CHUTE.slope * 0.005 - 0.002, 0, mFelt); m.rotation.z = s * Math.atan(CHUTE.slope); felt.push(m); }
+    black.push(box(0.12, 0.017, g * 2 + 0.03, s * (hl - 0.04), -0.0105, 0, mBlack), box(0.004, 0.13, g * 2 + 0.03, s * (hl - 0.102), -0.085, 0, mBlack));
+    trim2.push(box(0.003, 0.019, g * 2 + 0.03, s * (hl + 0.0205), -0.0100, 0, mRim));
     for (const q of [-1, 1]) {
-      black.push(box(d - 0.01, T.goalH + 0.09, 0.004, s * (hl + d / 2 + 0.005), (T.goalH - 0.10) / 2 - 0.004, q * (g + 0.017), mBlack));
+      black.push(box(d - 0.01, T.goalH + 0.03, 0.004, s * (hl + d / 2 + 0.005), T.goalH / 2 - 0.015, q * (g + 0.017), mBlack), box(d + 0.10, 0.125, 0.004, s * (hl + d / 2 - 0.05), -0.083, q * (g + 0.017), mBlack));
       chrome.push(rbox(0.010, T.goalH + 0.012, 0.012, s * (hl + 0.003), (T.goalH + 0.012) / 2, q * (g + 0.006), 0.003));
     }
     chrome.push(rbox(0.010, 0.012, g * 2 + 0.024, s * (hl + 0.003), T.goalH + 0.006, 0, 0.003));
   }
-  merge(black, 'noir', mBlack); merge(chrome, 'chromes', mChrome); merge(plate, 'plaques', mPlate);
+  // bac de retour, côté joueur
+  const TX = -0.42, TY = -0.100;
+  { const c = MB.CreateCylinder('trou', { height: 0.004, diameter: 0.050, tessellation: 28 }, scene); c.rotation.x = Math.PI / 2; c.position.set(TX, TY, out + 0.0005); black.push(c);
+    const t = MB.CreateTorus('anneau', { diameter: 0.054, thickness: 0.006, tessellation: 32 }, scene); t.rotation.x = Math.PI / 2; t.position.set(TX, TY, out + 0.002); chrome.push(t);
+    chrome.push(rbox(0.062, 0.004, 0.052, TX, TY - 0.0205, out + 0.026, 0.0018), rbox(0.062, 0.018, 0.004, TX, TY - 0.014, out + 0.051, 0.0018)); for (const q of [-1, 1]) chrome.push(rbox(0.004, 0.018, 0.052, TX + q * 0.030, TY - 0.014, out + 0.026, 0.0018)); }
+  merge(black, 'noir', mBlack); merge(chrome, 'chromes', mChrome); merge(plate, 'plaques', mPlate); merge(felt, 'feutre', mFelt); merge(trim2, 'chant', mRim);
+  { const m = MB.CreateGround('vitre', { width: 1, height: 1 }, scene), p = [], n = [], ix = []; for (const s of [-1, 1]) { const o = p.length / 3, a = s * (hl + 0.018), b = s * (hl + 0.107); p.push(a, rim - 0.001, -0.092, b, rim - 0.001, -0.092, b, rim - 0.001, 0.092, a, rim - 0.001, 0.092); for (let k = 0; k < 4; k++) n.push(0, 1, 0); s > 0 ? ix.push(o, o + 1, o + 2, o, o + 2, o + 3) : ix.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+    const v = new B.VertexData(); v.positions = p; v.normals = n; v.indices = ix; v.applyToMesh(m); const g = pbr('verre', '#ffffff', 0, 0.05); g.alpha = 0.07; g.backFaceCulling = false; g.disableLighting = true; m.material = g; m.parent = top; m.isPickable = false; }
 
   // Terrain et coins relevés
   const field = MB.CreateGround('terrain', { width: T.L + 0.04, height: T.W }, scene);
@@ -883,14 +934,14 @@ function buildTable(scene, sim) {
       [-F, 0.0074, 0.0114, 6, 0, shoe], [-F + 0.002, 0.0080, 0.0120, 6, 0, shoe], [-0.058, 0.0080, 0.0120, 5, 0, shoe], [-0.0525, 0.0070, 0.0112, 4, 0.10, shoe],
       [-0.0525, 0.0058, 0.0103, 3, 0.30, sock], [-0.044, 0.0064, 0.0108, 2.8, 0.34, sock], [-0.036, 0.0057, 0.0100, 2.8, 0.34, sock],
       [-0.036, 0.0052, 0.0097, 2.8, 0.34, skin], [-0.028, 0.0058, 0.0104, 2.8, 0.32, skin],
-      [-0.028, 0.0084, 0.0130, 3, 0.26, short], [-0.018, 0.0087, 0.0131, 2.8, 0.14, short], [-0.008, 0.0078, 0.0117, 2.6, 0, short],
-      [-0.008, 0.0082, 0.0121, 2.6, 0, shirt], [0.003, 0.0087, 0.0125, 2.5, 0, shirt], [0.014, 0.0098, 0.0141, 2.5, 0.05, shirt], [0.022, 0.0096, 0.0152, 2.5, 0.03, shirt], [0.027, 0.0078, 0.0143, 2.3, 0, shirt], [0.030, 0.0055, 0.0090, 2.1, 0, shirt],
-      [0.030, 0.0053, 0.0066, 2, 0, white], [0.0318, 0.0048, 0.0054, 2, 0, white], [0.0318, 0.0040, 0.0043, 2, 0, skin], [0.036, 0.0042, 0.0044, 2, 0, skin]], 18, m);
+      [-0.028, 0.0084, 0.0130, 3, 0.26, short], [-0.019, 0.0088, 0.0131, 2.8, 0.14, short], [-0.0115, 0.0086, 0.0119, 2.6, 0, short],
+      [-0.0115, 0.0091, 0.0123, 2.6, 0, shirt], [-0.005, 0.0108, 0.0125, 2.5, 0, shirt], [0.004, 0.0110, 0.0127, 2.5, 0, shirt], [0.0125, 0.0100, 0.0141, 2.5, 0.05, shirt], [0.022, 0.0096, 0.0152, 2.5, 0.03, shirt], [0.027, 0.0078, 0.0143, 2.3, 0, shirt], [0.030, 0.0055, 0.0090, 2.1, 0, shirt],
+      [0.030, 0.0053, 0.0066, 2, 0, white], [0.0318, 0.0048, 0.0054, 2, 0, white], [0.0318, 0.0040, 0.0043, 2, 0, skin], [0.036, 0.0042, 0.0044, 2, 0, skin]], 14, m);
     // tête : visage tourné vers le but adverse, cheveux plus bas dans la nuque
-    const hd = []; for (let i = 0; i <= 17; i++) { const t = i / 17, a = -1.35 + t * 2.85, y = 0.0465 + Math.sin(a) * 0.0118, k = Math.cos(a); hd.push([y, Math.max(0.0006, k * 0.0091), Math.max(0.0006, k * 0.0083), 2.15, 0, skin]); }
-    const head = loft(hd, 26, P => { if (P[0] > 0.0065 && Math.abs(P[2]) < 0.0022 && Math.abs(P[1] - 0.0452) < 0.0024) P[0] += 0.0017; else if (P[1] > 0.050 || P[0] < -0.003) { const l = 1.07; P[0] *= l; P[2] *= l; P[1] = 0.0465 + (P[1] - 0.0465) * 1.05; } return m(P); }, (y, c) => y > 0.0465 + 0.0062 * c + 0.001 ? hair : skin);
-    const arms = [-1, 1].map(s => loft([[-0.0135, 0.0022, 0.0020, 2, 0, skin, 0.0030, s * 0.0158], [-0.010, 0.0037, 0.0031, 2.2, 0, skin, 0.0026, s * 0.0162], [-0.005, 0.0031, 0.0028, 2, 0, skin, 0.0016, s * 0.0166], [0.006, 0.0036, 0.0032, 2, 0, skin, 0, s * 0.0170],
-      [0.006, 0.0045, 0.0038, 2, 0, shirt, 0, s * 0.0168], [0.016, 0.0051, 0.0042, 2, 0, shirt, 0, s * 0.0160], [0.022, 0.0050, 0.0040, 2, 0, shirt, 0, s * 0.0146], [0.0262, 0.0030, 0.0026, 2, 0, shirt, 0, s * 0.0128]], 10, m));
+    const hd = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = -1.35 + t * 2.85, y = 0.0465 + Math.sin(a) * 0.0118, k = Math.cos(a); hd.push([y, Math.max(0.0006, k * 0.0091), Math.max(0.0006, k * 0.0083), 2.15, 0, skin]); }
+    const head = loft(hd, 18, P => { if (P[0] > 0.0065 && Math.abs(P[2]) < 0.0022 && Math.abs(P[1] - 0.0452) < 0.0024) P[0] += 0.0017; else if (P[1] > 0.050 || P[0] < -0.003) { const l = 1.07; P[0] *= l; P[2] *= l; P[1] = 0.0465 + (P[1] - 0.0465) * 1.05; } return m(P); }, (y, c) => y > 0.0465 + 0.0062 * c + 0.001 ? hair : skin);
+    const arms = [-1, 1].map(s => loft([[-0.0125, 0.0024, 0.0022, 2, 0, skin, 0.0120, s * 0.0130], [-0.009, 0.0038, 0.0032, 2.2, 0, skin, 0.0128, s * 0.0136], [-0.004, 0.0032, 0.0029, 2, 0, skin, 0.0128, s * 0.0146], [0.005, 0.0038, 0.0032, 2, 0, skin, 0.0110, s * 0.0160],
+      [0.005, 0.0046, 0.0038, 2, 0, shirt, 0.0104, s * 0.0162], [0.0105, 0.0058, 0.0041, 2, 0, shirt, 0.0055, s * 0.0166], [0.016, 0.0051, 0.0042, 2, 0, shirt, 0, s * 0.0160], [0.022, 0.0050, 0.0040, 2, 0, shirt, 0, s * 0.0146], [0.0262, 0.0030, 0.0026, 2, 0, shirt, 0, s * 0.0128]], 8, m));
     return [body, head, ...arms];
   };
   const casters = [], rods = [];
@@ -898,15 +949,23 @@ function buildTable(scene, sim) {
     const side = r.team === 0 ? 1 : -1, dir = side, hz = handleZ(r);
     const node = new B.TransformNode('barre' + r.i, scene); node.parent = top; node.position.set(r.x, T.rodY, 0);
     const far = out + r.travel + 0.03, len = far + hz - HANDLE.len / 2 + 0.01;
-    const bar = MB.CreateCylinder('tube' + r.i, { height: len, diameter: 0.0155, tessellation: 24 }, scene);
-    bar.rotation.x = Math.PI / 2; bar.position.z = side * (hz - HANDLE.len / 2 + 0.01 - len / 2); bar.material = mChrome; bar.parent = node; casters.push(bar);
+    const tube = MB.CreateCylinder('tube', { height: len, diameter: 0.0155, tessellation: 20 }, scene), metal = [tube];
+    tube.rotation.x = Math.PI / 2; tube.position.z = side * (hz - HANDLE.len / 2 + 0.01 - len / 2);
+    // fixation : un moyeu serré de chaque côté du joueur, gorge et chanfrein, et une vis à travers le dos
+    const hub = [[0.0076, 0], [0.0109, 0.0006], [0.0111, 0.0044], [0.0092, 0.0055], [0.0092, 0.0066], [0.0106, 0.0077], [0.0105, 0.0108], [0.0076, 0.0120]].map(q => new B.Vector3(q[0], q[1], 0));
+    for (const z of r.zs) {
+      for (const s of [-1, 1]) { const m = MB.CreateLathe('moyeu', { shape: hub, tessellation: 14 }, scene); m.rotation.x = s * Math.PI / 2; m.position.z = z + s * 0.0118; metal.push(m); }
+      const sc = (h, d, tess, x) => { const m = MB.CreateCylinder('vis', { height: h, diameter: d, tessellation: tess }, scene); m.rotation.z = Math.PI / 2; m.position.set(-dir * x, 0, z); metal.push(m); };
+      sc(0.0014, 0.0112, 12, 0.0112); sc(0.0034, 0.0078, 6, 0.0128);                       // rondelle et tête six pans, dans le dos
+    }
+    const bar = merge(metal, 'tube' + r.i, mChrome, node); casters.push(bar);
     const p = [], shirt = r.team ? COL.bot : COL.joueur, gk = r.n === 1;
     for (let k = 0; k < r.n; k++) p.push(...man(r.zs[k], gk ? (r.team ? '#d8b11f' : '#1d8a63') : shirt, r.team ? '#e9ebee' : '#f1efe8', r.team ? '#17346e' : '#8a1620', ['#2a1a10', '#111111', '#5b3a1d', '#c79a4a', '#332019'][(k * 2 + r.i) % 5], dir));
     // butées en caoutchouc : elles touchent la bande en fin de course
     for (const s of [-1, 1]) { const zb = hw - r.travel, m = MB.CreateCylinder('butee', { height: 0.016, diameter: 0.029, tessellation: 24 }, scene); m.rotation.x = Math.PI / 2; m.position.z = s * (zb - 0.010); m.bakeCurrentTransformIntoVertices(); p.push(paint(m, '#17181a')); }
     // poignée en bois tourné, avec un méplat clair pour lire la rotation
     const prof = [[0, -0.5], [0.55, -0.5], [0.80, -0.485], [0.93, -0.45], [0.95, -0.40], [0.90, -0.33], [0.88, -0.22], [0.93, -0.06], [1, 0.10], [1, 0.22], [0.92, 0.33], [0.74, 0.40], [0.70, 0.43], [0.82, 0.445], [0.82, 0.48], [0.62, 0.5], [0, 0.5]].map(q => new B.Vector3(q[0] * HANDLE.r, q[1] * HANDLE.len, 0));
-    const h = MB.CreateLathe('poignee', { shape: prof, tessellation: 24, closed: true }, scene); h.rotation.x = -side * Math.PI / 2; h.position.z = side * hz; h.bakeCurrentTransformIntoVertices(); p.push(paint(h, r.team ? '#1d3a72' : '#8c1b22'));
+    const h = MB.CreateLathe('poignee', { shape: prof, tessellation: 18, closed: true }, scene); h.rotation.x = -side * Math.PI / 2; h.position.z = side * hz; h.bakeCurrentTransformIntoVertices(); p.push(paint(h, r.team ? '#1d3a72' : '#8c1b22'));
     const mk = MB.CreateBox('repere', { width: 0.005, height: 0.004, depth: HANDLE.len * 0.66 }, scene); mk.position.set(0, -HANDLE.r + 0.001, side * hz); mk.bakeCurrentTransformIntoVertices(); p.push(paint(mk, '#efe6d2'));
     const cap = MB.CreateSphere('bout', { diameter: 0.024, segments: 8 }, scene); cap.position.z = -side * far; cap.bakeCurrentTransformIntoVertices(); p.push(paint(cap, '#17181a'));
     const body = merge(p, 'joueurs' + r.i, mPaint, node); casters.push(body);
@@ -914,7 +973,7 @@ function buildTable(scene, sim) {
   }
 
   // Balle en liège
-  const ball = MB.CreateSphere('balle', { diameter: T.ballR * 2, segments: 20 }, scene);
+  const ball = MB.CreateSphere('balle', { diameter: T.ballR * 2, segments: 16 }, scene);
   const mCork = pbr('liege', '#ffffff', 0, 0.85, texFrom(scene, 'liege', 256, 128, (g, w, h) => {
     g.fillStyle = '#d8ac70'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 900; i++) { g.fillStyle = ['rgba(105,62,26,.55)', 'rgba(150,98,48,.5)', 'rgba(240,205,150,.5)'][i % 3]; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 0.7 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill(); }
@@ -933,10 +992,10 @@ function buildTable(scene, sim) {
   const floor = MB.CreateGround('carrelage', { width: 4.8, height: 4.8 }, scene); { const m = soft('carrelage', carT); m.emissiveTexture = carT; m.emissiveColor = C3.Black(); m.zOffset = 0; floor.material = m; } floor.position.y = 0; floor.parent = root;
 
   // Bouliers de score : 10 perles par équipe, une rangée de chaque côté
-  const beads = [[], []], abY = rim + 0.03, abZ = 0.20, bead0 = [MB.CreateSphere('perleJ', { diameterX: 0.022, diameterY: 0.022, diameterZ: 0.015, segments: 8 }, scene), MB.CreateSphere('perleB', { diameterX: 0.022, diameterY: 0.022, diameterZ: 0.015, segments: 8 }, scene)];
+  const beads = [[], []], abY = rim + 0.03, abZ = 0.20, bead0 = [MB.CreateSphere('perleJ', { diameterX: 0.022, diameterY: 0.022, diameterZ: 0.015, segments: 5 }, scene), MB.CreateSphere('perleB', { diameterX: 0.022, diameterY: 0.022, diameterZ: 0.015, segments: 5 }, scene)];
   const ab = [];
   for (const t of [0, 1]) {
-    const x = (t === 0 ? -1 : 1) * (ex - 0.045);
+    const x = (t === 0 ? -1 : 1) * (ex - 0.024);
     bead0[t].material = pbr('perle' + t, t ? '#2f63c4' : '#d8323e', 0, 0.3); bead0[t].isVisible = false;
     const c = MB.CreateCylinder('tige', { height: abZ * 2, diameter: 0.005, tessellation: 8 }, scene); c.rotation.x = Math.PI / 2; c.position.set(x, abY, 0); ab.push(c);
     for (const s of [-1, 1]) { const u = MB.CreateCylinder('montant', { height: 0.036, diameter: 0.007, tessellation: 8 }, scene); u.position.set(x, rim + 0.016, s * abZ); ab.push(u); }
@@ -956,16 +1015,24 @@ function buildTable(scene, sim) {
   const dq = new B.Quaternion(), ax = new B.Vector3();
   const sync = dt => {
     for (const r of sim.rods) { const o = rods[r.i].node; o.position.z = r.s; o.rotation.z = r.th; }
-    const b = sim.ball; ball.isVisible = blob.isVisible = b.on;
-    if (b.on) {
+    const c = sim.chute, on = sim.ball.on, b = on || !c || c.hid ? sim.ball : c;
+    ball.isVisible = on || b === c; blob.isVisible = on;
+    if (!on && c && c.hid) { // la balle ressort dans le bac
+      const t = c.t - c.th - 0.75; if (t > 0) { const k = Math.min(1, t / 0.3), e = 1 - (1 - k) * (1 - k); ball.isVisible = true; ball.position.set(TX, TY, out - 0.045 + e * 0.071 - (t > 0.3 && t < 0.42 ? Math.sin((t - 0.3) / 0.12 * 3.14) * 0.006 : 0)); if (k < 1) { B.Quaternion.RotationAxisToRef(B.Axis.X, dt * 13, dq); dq.multiplyToRef(ball.rotationQuaternion, ball.rotationQuaternion); } }
+    } else if (ball.isVisible) {
       const v = sim.vis; ball.position.set(b.x + (v ? v.x : 0), b.y + (v ? v.y : 0), b.z + (v ? v.z : 0));
       const w = Math.hypot(b.wx, b.wy, b.wz);
       if (w > 1e-3) { ax.set(b.wx / w, b.wy / w, b.wz / w); B.Quaternion.RotationAxisToRef(ax, w * dt, dq); dq.multiplyToRef(ball.rotationQuaternion, ball.rotationQuaternion); ball.rotationQuaternion.normalize(); }
-      blob.position.x = b.x; blob.position.z = b.z; const h = Math.max(0, b.y - T.ballR); blob.isVisible = Math.abs(b.x) < T.L / 2;
+      blob.position.x = b.x; blob.position.z = b.z; const h = Math.max(0, b.y - T.ballR); blob.isVisible = on && Math.abs(b.x) < T.L / 2;
       blob.scaling.setAll(1 + h * 12); blob.visibility = Math.max(0.15, 1 - h * 9);
     }
   };
-  return { root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque'] };
+  // Le meuble ne bouge qu'au placement : ses matrices sont figées le reste du temps
+  const still = [...top.getChildMeshes(true), sol, floor].filter(m => m !== ball && m !== blob && !/^p[01]/.test(m.name));
+  const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const m of still) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = on; } };
+  // 0 = tout, 1 = ombres allégées, 2 = sans ombres portées
+  const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sg.getShadowMap().refreshRate = q ? 2 : 1; sun.shadowEnabled = q < 2; };
+  return { freeze, quality, root, top, rods, ball, floor, setScore, sync, sun, sg, mini: ['meuble', 'moulures', 'bandes', 'terrain', 'coins', 'chromes', 'noir', 'plaques', 'plaque', 'feutre', 'chant', 'vitre'] };
 }
 
 /* ============================================================
@@ -1019,6 +1086,7 @@ class Sound {
     else if (k === 'floor') { if (v > 0.35) this.burst(p, 420, 0.8, 0.04, 0.5 * g); }
     else if (k === 'post' || k === 'rod') { for (const [f, a] of [[1180, 0.22], [2470, 0.15], [3890, 0.08]]) this.tone(p, f * r, 0.28, a * g); this.burst(p, 2600, 1, 0.02, 0.6 * g); }
     else if (k === 'plate') { for (const [f, a, d] of [[210, 0.6, 0.22], [545, 0.34, 0.30], [1240, 0.2, 0.22], [2210, 0.1, 0.16]]) this.tone(p, f * r, d, a * (0.35 + g)); this.burst(p, 900, 0.5, 0.06, 0.9 * (0.3 + g)); }
+    else if (k === 'chute') { this.tone(p, 150 * r, 0.12, 0.9 * Math.min(1, 0.3 + g), 'triangle', 92); this.burst(p, 520, 0.7, 0.06, 0.7 * Math.min(1, 0.3 + g)); } // bois creux
     else if (k === 'bumper') { this.tone(p, 130 * r, 0.07, 0.5 * Math.min(1, v), 'sine', 85); this.burst(p, 1500, 1.5, 0.05, 0.28 * Math.min(1, v)); }
     setTimeout(() => p.disconnect(), 700);
   }
@@ -1026,6 +1094,12 @@ class Sound {
     if (!this.ctx || !this.on) return; const p = this.pan(); this.put(p, pos); p.connect(this.out);
     for (let i = 0; i < 9; i++) this.burst(p, 240 + 40 * (i % 3), 2, 0.09, 0.5 - i * 0.04, 'bandpass', 0.12 + i * 0.085);
     setTimeout(() => p.disconnect(), 1600);
+  }
+  slow(kind) { // accents du ralenti
+    if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, o = this.out;
+    if (kind === 'souffle') { const s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(180, t + 0.6); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(0.16, t + 0.45); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.75); s.connect(f).connect(a).connect(o); s.start(t); s.stop(t + 0.8); }
+    else if (kind === 'tir') { this.tone(o, 105, 0.7, 0.6, 'sine', 38); this.burst(o, 700, 0.6, 0.12, 0.45); }
+    else { this.tone(o, 82, 1.3, 0.7, 'sine', 30); for (const [f, a] of [[196, 0.16], [294, 0.11], [392, 0.08]]) this.tone(o, f, 1.5, a, 'triangle'); }
   }
   jingle(win) { if (!this.ctx || !this.on) return; (win ? [392, 494, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => setTimeout(() => this.tone(this.out, f, 0.35, 0.16, 'triangle'), i * 130)); }
   tick(hi) { if (this.ctx && this.on) this.tone(this.out, hi ? 1320 : 880, 0.06, 0.08, 'triangle'); }
@@ -1045,8 +1119,8 @@ class Sound {
 class Recorder { // 250 images par seconde sur les 6 dernières secondes
   constructor(rods) { this.rods = rods; this.cap = 1500; this.w = 6 + rods * 2; this.d = new Float32Array(this.cap * this.w); this.t = new Float64Array(this.cap); this.clear(); }
   clear() { this.head = 0; this.n = 0; }
-  push(s) {
-    const o = this.head * this.w, b = s.ball, d = this.d;
+  push(s, b) {
+    const o = this.head * this.w, d = this.d;
     d[o] = b.x; d[o + 1] = b.y; d[o + 2] = b.z; d[o + 3] = b.wx; d[o + 4] = b.wy; d[o + 5] = b.wz;
     for (let i = 0; i < this.rods; i++) { d[o + 6 + i * 2] = s.rods[i].s; d[o + 7 + i * 2] = s.rods[i].th; }
     this.t[this.head] = s.time; this.head = (this.head + 1) % this.cap; if (this.n < this.cap) this.n++;
@@ -1058,76 +1132,107 @@ class Recorder { // 250 images par seconde sur les 6 dernières secondes
     return { t: T0, d: D };
   }
 }
-const MINI = 0.38;
+const MINI = 0.38, ZOOM = 0.82;
 class Replay {
   constructor(scene, table, sim) {
-    const B = BABYLON; this.scene = scene; this.table = table; this.sim = sim; this.on = false;
+    const B = BABYLON; this.scene = scene; this.table = table; this.sim = sim; this.on = false; this.shown = false;
     this.rec = sim.rec = new Recorder(sim.rods.length);
-    // miniature : mêmes géométries que la table, sans les pieds
-    this.mini = new B.TransformNode('miniature', scene); this.mini.parent = table.root; this.mini.position.set(0, 1.29, -0.08); this.mini.rotation.x = 0.40;
-    this.spin = new B.TransformNode('tourne', scene); this.spin.parent = this.mini;
-    const copy = (m, parent) => { const c = m.clone('mini_' + m.name, parent, true); c.receiveShadows = false; c.isPickable = false; return c; };
-    for (const m of table.top.getChildMeshes(true)) if (table.mini.includes(m.name)) copy(m, this.spin);
-    this.rods = table.rods.map((r, i) => { const n = new B.TransformNode('miniBarre' + i, scene); n.parent = this.spin; n.position.copyFrom(r.node.position); for (const m of r.node.getChildMeshes(true)) copy(m, n); return n; });
-    this.ball = copy(table.ball, this.spin); this.ball.rotationQuaternion = new B.Quaternion();
-    this.mini.setEnabled(false);
-    // traînée de la balle
-    this.N = 40; this.path = Array.from({ length: this.N }, () => new B.Vector3());
-    this.mat = new B.StandardMaterial('trainee', scene); this.mat.disableLighting = true; this.mat.alpha = 0.6; this.mat.imageProcessingConfiguration = new B.ImageProcessingConfiguration();
-    this.radius = i => 0.0006 + 0.0065 * i / this.N;
-    this.path.forEach((p, i) => p.set(i * 0.001, 0, 0));
+    this.v = new B.Vector3(); this.f = new Float32Array(this.rec.w); this.q = new B.Quaternion(); this.ax = new B.Vector3();
+    // miniature : inclinaison et taille > rotation > recadrage sur le but
+    const node = (n, p) => { const t = new B.TransformNode(n, scene); t.parent = p; return t; };
+    this.mini = node('miniature', table.root); this.mini.position.set(0, 1.29, -0.08); this.mini.rotation.x = 0.40;
+    this.spin = node('tourne', this.mini); this.pan = node('cadre', this.spin);
+    // effets : traînée, halo de balle, onde au tir et au but
+    const glow = (n, a) => { const m = new B.StandardMaterial(n, scene); m.disableLighting = true; m.alpha = a; m.alphaMode = B.Constants.ALPHA_ADD; m.backFaceCulling = false; m.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); return m; };
+    this.mat = glow('trainee', 0.55); this.mShot = glow('ondeTir', 0); this.mGoal = glow('ondeBut', 0); this.mHalo = glow('haloBalle', 0.75);
+    this.N = 40; this.path = Array.from({ length: this.N }, (_, i) => new B.Vector3(i * 0.001, 0, 0)); this.radius = i => 0.0006 + 0.0068 * Math.pow(i / this.N, 1.4);
     this.trail = B.MeshBuilder.CreateTube('trainee', { path: this.path, radiusFunction: this.radius, tessellation: 8, updatable: true, sideOrientation: B.Mesh.DOUBLESIDE }, scene);
-    this.trail.material = this.mat; this.trail.isPickable = false; this.trail.alwaysSelectAsActiveMesh = true; this.trail.setEnabled(false);
-    this.f = new Float32Array(this.rec.w); this.q = new B.Quaternion(); this.ax = new B.Vector3();
+    this.trail.material = this.mat; this.trail.alwaysSelectAsActiveMesh = true;
+    const t = this.haloTex = new B.DynamicTexture('halo', 64, scene, false), g = t.getContext(), r = g.createRadialGradient(32, 32, 5, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.75)'); r.addColorStop(0.4, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t.update(); t.hasAlpha = true; this.mHalo.opacityTexture = t;
+    this.halo = B.MeshBuilder.CreatePlane('haloBalle', { size: 0.105 }, scene); this.halo.material = this.mHalo; this.halo.billboardMode = B.Mesh.BILLBOARDMODE_ALL;
+    this.ringShot = B.MeshBuilder.CreateTorus('ondeTir', { diameter: 0.05, thickness: 0.0035, tessellation: 36 }, scene); this.ringShot.material = this.mShot;
+    this.ringGoal = B.MeshBuilder.CreateTorus('ondeBut', { diameter: 0.16, thickness: 0.007, tessellation: 40 }, scene); this.ringGoal.rotation.z = Math.PI / 2; this.ringGoal.material = this.mGoal;
+    this.fx = [this.trail, this.halo, this.ringShot, this.ringGoal]; for (const m of this.fx) { m.isPickable = false; m.setEnabled(false); }
+    this.built = false;
+  }
+  build() { // la miniature n'est créée qu'au premier but en AR
+    if (this.built) return; this.built = true; const B = BABYLON, T0 = this.table;
+    const copy = (m, parent) => { const c = m.clone('mini_' + m.name, parent, true); c.receiveShadows = false; c.isPickable = false; c.unfreezeWorldMatrix(); return c; };
+    for (const m of T0.top.getChildMeshes(true)) if (T0.mini.includes(m.name)) copy(m, this.pan);
+    this.rods = T0.rods.map((r, i) => { const n = new B.TransformNode('miniBarre' + i, this.scene); n.parent = this.pan; n.position.copyFrom(r.node.position); for (const m of r.node.getChildMeshes(true)) copy(m, n); return n; });
+    this.ball = copy(T0.ball, this.pan); this.ball.rotationQuaternion = new B.Quaternion(); this.mini.setEnabled(false);
   }
   start(team, xr, onEnd) {
-    const s = this.sim, now = s.time, tc = s.touch.byTeam[team].t;
-    this.shot = now - tc < 2.5 ? tc : now - 0.5;
-    const c = this.c = this.rec.clip(Math.max(Math.min(this.shot - 1.3, now - 1.6), now - 4.2));
-    if (c.t.length < 60) return false;
-    this.on = true; this.xr = xr; this.onEnd = onEnd; this.g = team === 0 ? 1 : -1; this.wait = 0.7; this.tail = 0.7; this.user = 0; this.age = 0; this.i = 0;
-    this.t0 = this.t = c.t[0]; this.t1 = c.t[c.t.length - 1]; this.shown = false;
-    let v = 0; for (let k = 3; k < c.t.length; k++) if (c.t[k] >= this.shot - 0.02) { const a = c.d[k - 3], b = c.d[k], q = Math.hypot(b[0] - a[0], b[2] - a[2]) / (c.t[k] - c.t[k - 3]); if (q > v) v = q; }
-    this.speed = v * 3.6;
-    this.mat.emissiveColor = BABYLON.Color3.FromHexString(team === 0 ? COL.mint : COL.rose);
-    this.trail.parent = xr ? this.spin : this.table.top;
+    const s = this.sim, now = s.time, tc = s.touch.byTeam[team].t; if (this.rec.n < 60) return false;
+    if (xr) this.build();
+    this.shot = now - tc < 2.5 ? tc : now - 0.5; this.tGoal = now;
+    this.on = true; this.shown = false; this.xr = xr; this.onEnd = onEnd; this.g = team === 0 ? 1 : -1; this.wait = 1.0; this.tail = 0.9; this.user = 0; this.age = 0; this.i = 0; this.did = {}; this.k = 0; this.cut = false;
+    this.color = BABYLON.Color3.FromHexString(team === 0 ? COL.mint : COL.rose); for (const m of [this.mat, this.mShot, this.mGoal, this.mHalo]) m.emissiveColor = this.color;
     return true;
   }
-  stop(call) { if (!this.on) return; this.on = false; this.mini.setEnabled(false); this.trail.setEnabled(false); const f = this.onEnd; this.onEnd = null; if (call && f) f(); }
+  // après avoir laissé voir la balle tomber, on fige la séquence, chute comprise
+  cutClip() {
+    const c = this.c = this.rec.clip(Math.max(Math.min(this.shot - 1.0, this.tGoal - 1.4), this.tGoal - 4)), n = c.t.length; if (n < 60) return false;
+    this.t0 = this.t = c.t[0]; this.t1 = c.t[n - 1]; this.line = this.tGoal; const hl = T.L / 2;
+    for (let k = 0; k < n; k++) if (c.t[k] >= this.shot && c.d[k][0] * this.g > hl - T.ballR) { this.line = c.t[k]; break; }
+    let v = 0; for (let k = 3; k < n; k++) if (c.t[k] >= this.shot - 0.02 && c.t[k] < this.line) { const a = c.d[k - 3], b = c.d[k], q = Math.hypot(b[0] - a[0], b[2] - a[2]) / (c.t[k] - c.t[k - 3]); if (q > v) v = q; }
+    this.speed = v * 3.6; const o = this.sample(this.shot, new Float32Array(3)); this.i = 0; this.ps = [o[0], o[2]]; const e = this.sample(this.line, new Float32Array(3)); this.i = 0; this.pg = e[2];
+    for (const m of this.fx) { m.parent = this.xr ? this.pan : this.table.top; m.setEnabled(true); }
+    if (this.xr) this.mini.setEnabled(true); this.shown = true; return true;
+  }
+  stop(call) { if (!this.on) return; this.on = this.shown = false; this.mini.setEnabled(false); for (const m of this.fx) m.setEnabled(false); const f = this.onEnd; this.onEnd = null; if (call && f) f(); }
   sample(t, o) {
     const T0 = this.c.t, D = this.c.d; let i = this.i; while (i + 2 < T0.length && T0[i + 1] <= t) i++; while (i > 0 && T0[i] > t) i--; this.i = i;
     const a = D[i], b = D[i + 1], k = clamp((t - T0[i]) / (T0[i + 1] - T0[i]), 0, 1);
     for (let j = 0; j < o.length; j++) { const d = b[j] - a[j]; o[j] = Math.abs(d) > 3 && j > 5 ? b[j] : a[j] + d * k; }
     return o;
   }
-  update(dt) {
-    if (this.wait > 0) { this.wait -= dt; return; }
-    if (!this.shown) { this.shown = true; this.mini.setEnabled(this.xr); this.trail.setEnabled(true); this.onShow && this.onShow(); }
-    this.age += dt;
-    // vitesse normale, puis ralenti dès l'approche du tir
-    const u = clamp((this.t - (this.shot - 0.30)) / 0.15, 0, 1), rate = 1 + (0.17 - 1) * u, step = dt * rate;
-    this.t = Math.min(this.t1, this.t + step);
-    const f = this.sample(this.t, this.f), rods = this.xr ? this.rods : this.table.rods.map(r => r.node), ball = this.xr ? this.ball : this.table.ball;
-    rods.forEach((n, i) => { n.position.z = f[6 + i * 2]; n.rotation.z = f[7 + i * 2]; });
-    ball.isVisible = true; ball.position.set(f[0], f[1], f[2]);
-    const w = Math.hypot(f[3], f[4], f[5]);
-    if (w > 1e-3 && this.t < this.t1) { this.ax.set(f[3] / w, f[4] / w, f[5] / w); BABYLON.Quaternion.RotationAxisToRef(this.ax, w * step, this.q); this.q.multiplyToRef(ball.rotationQuaternion, ball.rotationQuaternion); ball.rotationQuaternion.normalize(); }
-    // traînée : la dernière demi-seconde de trajectoire
-    const keep = this.i, o = this._o || (this._o = new Float32Array(3)), t0 = Math.max(this.t0, this.t - 0.55);
-    for (let k = 0; k < this.N; k++) { this.sample(t0 + (this.t - t0) * k / (this.N - 1), o); this.path[k].set(o[0] + k * 1e-6, o[1], o[2]); }
-    this.i = keep;
-    BABYLON.MeshBuilder.CreateTube('trainee', { path: this.path, radiusFunction: this.radius, instance: this.trail });
-    const p = this.p = (this.t - this.t0) / (this.t1 - this.t0);
-    if (this.xr) {
-      const s = MINI * clamp(this.age / 0.28, 0.01, 1) * (this.tail < 0.2 ? clamp(this.tail / 0.2, 0.01, 1) : 1); this.mini.scaling.setAll(s);
-      this.spin.rotation.y = this.g * (0.25 + 0.45 * p) + this.user;
-    }
-    if (this.t >= this.t1 && (this.tail -= dt) <= 0) this.stop(true);
+  // tempo : construction à vitesse réelle, impact presque figé, vol lent, passage de ligne, chute
+  rate(t) {
+    const S = this.shot, L = this.line, mix = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+    if (t < S - 0.05) return mix(1, 0.10, (t - S + 0.32) / 0.27);
+    if (t < S + 0.03) return 0.10;
+    if (t < L - 0.02) return mix(0.10, 0.21, (t - S - 0.03) / 0.05);
+    if (t < L + 0.08) return 0.12;
+    return mix(0.12, 0.34, (t - L - 0.08) / 0.12);
   }
-  camera(cam, port) { // sans casque
-    const g = this.g, p = this.p || 0, f = this.f, H = FIELD_H;
-    if (port) { cam.position.set(-g * (0.42 - 0.22 * p), H + 0.62 - 0.1 * p, 0.16); cam.setTarget(new BABYLON.Vector3(g * 0.42, H - 0.02, 0)); }
-    else { cam.position.set(g * (-0.28 + 0.24 * p), H + 0.46, 0.74); cam.setTarget(new BABYLON.Vector3(clamp(f[0] * 0.6 + g * 0.14, -0.45, 0.45), H + 0.01, f[2] * 0.3)); }
+  update(dt) {
+    if (!this.shown) { if ((this.wait -= dt) > 0) return; if (!this.cutClip()) return this.stop(true); this.onShow && this.onShow(); }
+    this.age += dt; const g = this.g, step = Math.min(dt * this.rate(this.t), this.t1 - this.t); this.t += step;
+    const t = this.t, f = this.sample(t, this.f), rods = this.xr ? this.rods : this.table.rods.map(r => r.node), ball = this.xr ? this.ball : this.table.ball;
+    rods.forEach((n, i) => { n.position.z = f[6 + i * 2]; n.rotation.z = f[7 + i * 2]; });
+    ball.isVisible = true; ball.position.set(f[0], f[1], f[2]); this.halo.position.copyFrom(ball.position);
+    const w = Math.hypot(f[3], f[4], f[5]);
+    if (w > 1e-3 && step > 0) { this.ax.set(f[3] / w, f[4] / w, f[5] / w); BABYLON.Quaternion.RotationAxisToRef(this.ax, w * step, this.q); this.q.multiplyToRef(ball.rotationQuaternion, ball.rotationQuaternion); ball.rotationQuaternion.normalize(); }
+    const keep = this.i, o = this._o || (this._o = new Float32Array(3)), t0 = Math.max(this.t0, t - 0.45);
+    for (let k = 0; k < this.N; k++) { this.sample(t0 + (t - t0) * k / (this.N - 1), o); this.path[k].set(o[0] + k * 1e-6, o[1], o[2]); }
+    this.i = keep; BABYLON.MeshBuilder.CreateTube('trainee', { path: this.path, radiusFunction: this.radius, instance: this.trail });
+    const fade = 1 - clamp((t - this.line - 0.02) / 0.10, 0, 1); this.mat.alpha = 0.34 * fade; this.trail.isVisible = fade > 0; this.mHalo.alpha = 0.2 + 0.45 * fade;
+    // accents : souffle, impact, ligne franchie
+    const once = (k, at, fn) => { if (!this.did[k] && t >= at) { this.did[k] = this.age; fn && fn(); } };
+    once('souffle', this.shot - 0.16, () => this.sfx && this.sfx('souffle')); once('tir', this.shot, () => this.sfx && this.sfx('tir')); once('but', this.line, () => this.sfx && this.sfx('but'));
+    const ring = (m, mt, at, dur, x, y, z, s) => { const q = at ? (this.age - at) / dur : 2; m.isVisible = q < 1; if (q < 1) { const e = 1 - Math.pow(1 - q, 3); m.position.set(x, y, z); m.scaling.setAll(1 + e * s); mt.alpha = 0.6 * (1 - q); } };
+    ring(this.ringShot, this.mShot, this.did.tir, 0.75, this.ps[0], T.ballR, this.ps[1], 5); ring(this.ringGoal, this.mGoal, this.did.but, 1.0, g * (T.L / 2 - 0.004), T.goalH / 2, this.pg * 0.5, 1.5);
+    // k : 0 = vue d'ensemble, 1 = plein cadre sur le but
+    const S = this.shot, x = clamp((t - S + 0.12) / Math.max(0.12, this.line - S + 0.10), 0, 1), k = this.k = x * x * (3 - 2 * x);
+    if (this.xr) {
+      const io = clamp(this.age / 0.28, 0.01, 1) * (this.tail < 0.2 ? clamp(this.tail / 0.2, 0.01, 1) : 1);
+      this.mini.scaling.setAll((MINI + (ZOOM - MINI) * k) * io); this.mini.position.y = 1.29 + 0.05 * k; this.mini.rotation.x = 0.40 + 0.24 * k;
+      this.spin.rotation.y = g * (0.28 - 1.13 * k) + this.user; this.pan.position.set(-g * 0.54 * k, -0.02 * k, 0);
+    }
+    if (t >= this.t1 - 1e-6 && (this.tail -= dt) <= 0) this.stop(true);
+  }
+  camera(cam, port) { // sans casque : derrière le tireur, puis au-dessus du but
+    const g = this.g, f = this.f, H = FIELD_H, hl = T.L / 2, t = this.t, half = this.shot + (this.line - this.shot) * 0.45;
+    const p = clamp((t - this.t0) / Math.max(0.1, half - this.t0), 0, 1), v = this.v;
+    if (t < half) { // au plus près du tireur, face au but
+      this.goalCam = 0; const [sx, sz] = this.ps, d = port ? 1.25 : 1;
+      cam.position.set(sx - g * (0.34 - 0.10 * p) * d, H + (0.36 - 0.07 * p) * d, sz + (port ? 0.13 : 0.27 - 0.05 * p)); v.set(sx + g * 0.17, H, sz * 0.7);
+    } else { // à la verticale de l'ouverture : la balle passe la ligne, tombe et file sous le terrain
+      const q = this.goalCam = Math.min(1, (this.goalCam || 0) + this.scene.getEngine().getDeltaTime() / 3200), d = port ? 1.3 : 1;
+      cam.position.set(g * (hl + 0.20 - 0.05 * q), H + (0.42 - 0.07 * q) * d, 0.07 - 0.03 * q); v.set(g * (hl - 0.02 + 0.05 * q), H - 0.05, f[2] * 0.3);
+    }
+    cam.setTarget(v);
   }
 }
 
@@ -1227,7 +1332,7 @@ class Net {
     else if (m.k === 'fini') this.hold = 0;
     else if (m.k === 'raz') { if (this.host) this.begin(); }
     else if (this.host) {
-      if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { S.ball.on = m.k === 'gamelle' && S.ball.on; m.k === 'but' ? M.score1(0, !!m.demi) : M.gamelle1(0); }
+      if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { if (m.k === 'but') { if (S.ball.on) S.drop(); S.ball.on = false; } m.k === 'but' ? M.score1(0, !!m.demi) : M.gamelle1(0); }
     } else if (m.k === 'regles') { if (['double', 'interdit'].includes(m.demi)) M.opt.demi = m.demi; if (['moins', 'plus'].includes(m.gamelle)) M.opt.gamelle = m.gamelle; this.onChange(); }
     else if (m.k === 'service') {
       M.state = 'play'; M.inGoal = null; this.waitFoe = false; this.epoch = num(m.e, 0, 1e9); this.owner = false; this.lost = -9; this.hist.length = 0;
@@ -1235,7 +1340,7 @@ class Net {
     } else if (m.k === 'evt') {
       const t = m.team === 0 ? 1 : 0; M.score = [num(m.s && m.s[1], 0, 10), num(m.s && m.s[0], 0, 10)];
       if (['start', 'goal', 'gamelle', 'demi-refuse', 'dead', 'out', 'over'].includes(m.e)) {
-        if (m.e !== 'gamelle' && m.e !== 'over') { S.ball.on = false; M.state = 'attente'; }
+        if (m.e !== 'gamelle' && m.e !== 'over') { if (S.ball.on && (m.e === 'goal' || m.e === 'demi-refuse')) S.drop(); S.ball.on = false; M.state = 'attente'; }
         if (m.e === 'over') M.state = 'over';
         if (m.e === 'gamelle') { M.inGoal = null; this.waitFoe = false; }
         M.on(m.e, t, m.pts === 2 ? 2 : 1, !!m.demi);
@@ -1281,7 +1386,7 @@ class Net {
     if (p[3] < this.epoch || (p[3] === this.epoch && this.owner && this.host)) return;
     if (this.owner) { this.owner = false; this.lost = now; }
     this.epoch = p[3];
-    if (this.waitFoe) { if (ms < this.waitFoe) return; this.waitFoe = false; if (!p[5]) return; this.match.inGoal = null; b.on = true; }
+    if (this.waitFoe) { if (ms < this.waitFoe) return; this.waitFoe = false; if (!p[5]) return; this.match.inGoal = null; b.on = true; S.chute = null; }
     if (!p[5] || !b.on) return;
     const m = { x: -num(p[6], -1, 1), y: num(p[7], -1, 2), z: -num(p[8], -1, 1), vx: -num(p[9], -30, 30), vy: num(p[10], -30, 30), vz: -num(p[11], -30, 30) };
     const e = Math.hypot(m.x - b.x, m.y - b.y, m.z - b.z);
@@ -1346,6 +1451,7 @@ class Avatar {
    ============================================================ */
 const OPTIONS = [
   { k: 'level', label: 'Adversaire', v: [[0, 'Débutant'], [1, 'Habitué'], [2, 'Patron'], [3, 'Champion']] },
+  { k: 'style', label: 'Caractère du bot', v: [['neutre', 'Équilibré'], ['gege', 'Gégé, le bourrin'], ['mado', 'Mado, la muraille'], ['nino', 'Nino, le technicien']] },
   { k: 'assist', label: 'Contrôle de balle', v: [[1, 'Assisté'], [0.5, 'Équilibré'], [0, 'Simulation']] },
   { k: 'gain', label: 'Rotation du poignet', v: [[1, '×1'], [1.25, '×1,25'], [1.5, '×1,5'], [2, '×2']] },
   { k: 'hold', label: 'Prise de la poignée', v: [['tenir', 'Maintenir'], ['bascule', 'Un appui']], xr: true },
@@ -1354,7 +1460,7 @@ const OPTIONS = [
   { k: 'replay', label: 'Ralenti des buts', v: [[true, 'Oui'], [false, 'Non']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const cfg = { level: 1, assist: 0.5, gain: 1.5, hold: 'tenir', demi: 'double', gamelle: 'moins', replay: true, sound: true };
+const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', demi: 'double', gamelle: 'moins', replay: true, sound: true };
 try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; } catch (e) { }
 
 const $ = id => document.getElementById(id);
@@ -1369,18 +1475,18 @@ const cam = new BABYLON.TargetCamera('cam', new BABYLON.Vector3(1.2, 1.7, 1.6), 
 
 const sim = new Sim(), table = buildTable(scene, sim), match = new Match(sim, { target: 10 });
 const bot = new Bot(sim, 1, cfg.level), demoBot = new Bot(sim, 0, 1), snd = new Sound();
-const replay = new Replay(scene, table, sim);
+const replay = new Replay(scene, table, sim); replay.sfx = k => snd.slow(k);
 const net = new Net(sim, match), avatar = new Avatar(scene, table);
 const mine = sim.rods.filter(r => r.team === 0);
 let state = 'accueil', xrOn = false, msg = null, over = null;
 
 /* ---------- réglages ---------- */
 function apply() {
-  bot.setLevel(cfg.level); sim.assist[0] = cfg.assist; snd.on = cfg.sound;
+  bot.setLevel(cfg.level, cfg.style); sim.assist[0] = cfg.assist; snd.on = cfg.sound;
   if (!net.on || net.host) { match.opt.demi = cfg.demi; match.opt.gamelle = cfg.gamelle; }
   try { localStorage.setItem('babyfoot-ar', JSON.stringify(cfg)); } catch (e) { }
 }
-const options = () => OPTIONS.filter(o => !net.on || o.k !== 'level' && (net.host || o.k !== 'demi' && o.k !== 'gamelle'));
+const options = () => OPTIONS.filter(o => !net.on || o.k !== 'level' && o.k !== 'style' && (net.host || o.k !== 'demi' && o.k !== 'gamelle'));
 function setOpt(k, v) { cfg[k] = v; apply(); if (net.on && net.host) net.rules(); drawDom(); if (panel.kind === 'menu') drawMenu(); }
 apply();
 
@@ -1392,7 +1498,7 @@ function announce(e, team, pts, demi) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose;
   const gp = V(team === 0 ? T.L / 2 : -T.L / 2, 0, 0);
-  if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But du bot', demi ? (pts === 2 ? 'demi, compte double' : 'demi') : '', 2.2, c); snd.chute(gp); if (me) pulseAll(0.6, 120);
+  if (e === 'goal') { say(me ? 'But !' : net.on ? 'But adverse' : 'But de ' + foe(), demi ? (pts === 2 ? 'demi, compte double' : 'demi') : quip(me), 2.2, c); snd.chute(gp); if (me) pulseAll(0.6, 120);
     if (cfg.replay && replay.start(team, xrOn, () => { fini(); match.t = Math.min(match.t, 1); boardDirty = true; msg = null; $('annonce').classList.remove('on'); if (match.state === 'over') toMenu(); }))
       replay.onShow = () => say(`Tir à ${Math.round(replay.speed)} km/h`, xrOn ? 'A ou X pour passer' : 'touche pour passer', 60, c);
     else fini(); }
@@ -1404,7 +1510,10 @@ function announce(e, team, pts, demi) {
   else if (e === 'over') { over = team; snd.jingle(me); if (!replay.on) setTimeout(toMenu, 1600); }
   boardDirty = true;
 }
-const foe = () => net.on ? 'ton ami' : 'le bot';
+const who = () => net.on ? 'Ami' : STYLES[cfg.style] ? STYLES[cfg.style].name : 'Bot';
+const foe = () => net.on ? 'ton ami' : STYLES[cfg.style] ? STYLES[cfg.style].name : 'l’adversaire';
+const QUIPS = { gege: [['Et paf !', 'Ça, c’est du babyfoot !', 'T’as rien vu, hein ?'], ['Mouais, un coup de bol', 'Attends que je m’échauffe', 'La balle était molle']], mado: [['La patience, mon petit', 'Je t’attendais là', 'Encore une ?'], ['Tiens, un trou', 'Tu ne l’auras pas deux fois', 'Bien joué, petit']], nino: [['Tu regardais où ?', 'Tout en finesse', 'Joli, non ?'], ['Pas mal', 'Je note', 'La prochaine est pour moi']] };
+const quip = me => { const q = !net.on && QUIPS[cfg.style]; if (!q || Math.random() < 0.35) return ''; const l = q[me ? 1 : 0]; return `${who()} : « ${l[Math.floor(Math.random() * l.length)]} »`; };
 function V(x, y, z) { return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(x, y, z), table.top.getWorldMatrix()); }
 
 /* ---------- déroulé ---------- */
@@ -1423,7 +1532,7 @@ function play(resume) {
   drawDom(); boardDirty = true;
 }
 function pause() { if (state !== 'jeu') return; if (replay.on) { replay.stop(true); if (state !== 'jeu') return; } state = 'menu'; letGoAll(); bot.letGo(); showPanel('menu'); drawDom(); }
-function home() { replay.stop(); letGoAll(); if (net.on) { state = 'menu'; hidePanel(); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.root.position.setAll(0); table.root.rotation.y = 0; bot.setLevel(1); match.start(); drawDom(); }
+function home() { replay.stop(); letGoAll(); if (net.on) { state = 'menu'; hidePanel(); table.freeze(true); drawDom(); return; } state = 'accueil'; over = null; bot.letGo(); hidePanel(); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); bot.setLevel(1, 'neutre'); match.start(); drawDom(); }
 function letGoAll() { for (const h of hands) drop(h); for (const r of mine) if (r.held) sim.release(r); flat.pair = -1; }
 
 /* ============================================================
@@ -1530,7 +1639,7 @@ function mkPanel(name, w, h, pw, ph) {
   t.hasAlpha = true; mt.diffuseTexture = t; mt.emissiveTexture = t; mt.opacityTexture = t; mt.disableLighting = true; mt.emissiveColor = BABYLON.Color3.White(); mt.diffuseColor = BABYLON.Color3.Black(); mt.specularColor = BABYLON.Color3.Black();
   mt.imageProcessingConfiguration = new BABYLON.ImageProcessingConfiguration(); m.material = mt; m.parent = table.root; m.isVisible = false; m.isPickable = false; return { m, t, w, h, pw, ph, g: t.getContext(), btn: [], kind: '' };
 }
-const panel = mkPanel('panneau', 0.84, 0.686, 1200, 980), board = mkPanel('score', 0.52, 0.17, 1040, 340);
+const panel = mkPanel('panneau', 0.84, 0.742, 1200, 1060), board = mkPanel('score', 0.52, 0.17, 1040, 340);
 panel.m.position.set(0, 1.46, -0.42); panel.m.rotation.x = -0.12; board.m.position.set(0, 1.26, -0.62); board.m.rotation.x = -0.15;
 const FONT = '"Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif';
 let boardDirty = true;
@@ -1555,10 +1664,11 @@ function drawMenu() {
     o.v.forEach((v, i) => button(P, x0 + i * (bw + 12), y, bw, 66, v[1], cfg[o.k] === v[0], () => setOpt(o.k, v[0])));
     y += 80;
   }
+  if (perf.fps) text(g, `${perf.fps} images/s${perf.q ? ', qualité réduite' : ''}`, P.pw / 2 + 40, 78, 27, 500, '#8b979e', 'center');
   y = P.ph - 156;
   if (title === 'Pause') { button(P, 56, y, 420, 104, 'Reprendre', false, () => play(true), true); button(P, 492, y, 240, 104, 'Recommencer', false, () => play(false)); }
   else button(P, 56, y, 676, 104, over !== null ? 'Revanche' : 'Jouer', false, () => play(false), true);
-  button(P, 748, y, 210, 104, 'Déplacer', false, () => { state = 'placement'; showPanel('placement'); });
+  button(P, 748, y, 210, 104, 'Déplacer', false, () => { table.freeze(false); state = 'placement'; showPanel('placement'); });
   button(P, 974, y, 170, 104, 'Quitter', false, () => xr.baseExperience.exitXRAsync());
   P.t.update();
 }
@@ -1571,14 +1681,14 @@ function drawPlacement() {
   button(P, 56, P.ph - 170, P.pw - 112, 116, 'La table est bien placée', false, placed, true);
   P.t.update();
 }
-function placed() { state = 'menu'; showPanel('menu'); pulseAll(0.4, 30); }
+function placed() { table.freeze(true); state = 'menu'; showPanel('menu'); pulseAll(0.4, 30); }
 function showPanel(k) { panel.kind = k; panel.m.isVisible = xrOn; board.m.isVisible = false; for (const h of hands) { h.hot = null; h.drag = null; } if (!xrOn) return; k === 'menu' ? drawMenu() : drawPlacement(); }
 function hidePanel() { panel.kind = ''; panel.m.isVisible = false; for (const h of hands) { h.ray.isVisible = false; h.hot = null; } }
 function drawBoard() {
   const P = board, g = P.g; g.clearRect(0, 0, P.pw, P.ph); rr(g, 4, 4, P.pw - 8, P.ph - 8, 40); g.fillStyle = 'rgba(22,27,31,.86)'; g.fill();
   if (msg && performance.now() < msg.until) { text(g, msg.t, P.pw / 2, msg.sub ? 128 : 170, 118, 800, msg.c, 'center'); if (msg.sub) text(g, msg.sub, P.pw / 2, 250, 58, 500, '#fff', 'center'); }
   else {
-    msg = null; text(g, 'Toi', 70, 170, 62, 600, '#ff8a92'); text(g, net.on ? 'Ami' : 'Bot', P.pw - 70, 170, 62, 600, '#8db4ff', 'right');
+    msg = null; text(g, 'Toi', 70, 170, 62, 600, '#ff8a92'); text(g, who(), P.pw - 70, 170, 62, 600, '#8db4ff', 'right');
     text(g, `${match.score[0]}`, P.pw / 2 - 70, 180, 210, 800, '#fff', 'right'); text(g, '–', P.pw / 2, 165, 130, 500, '#7c8891', 'center'); text(g, `${match.score[1]}`, P.pw / 2 + 70, 180, 210, 800, '#fff', 'left');
   }
   P.t.update();
@@ -1627,12 +1737,26 @@ canvas.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId === flat.id) flat.id = null; });
 
 /* ============================================================
+   FLUIDITÉ : en AR, la qualité baisse d'un cran si le casque peine
+   ============================================================ */
+const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 72, rest: 3 };
+function setQuality(q) { perf.q = q; perf.rest = 3; table.quality(q); const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0.35, 0.7, 1][q]; }
+function watch(raw) {
+  perf.n++; perf.t += raw; if (raw > 1.35 / perf.hz) perf.slow++;
+  if (perf.t < 2) return;
+  perf.fps = Math.round(perf.n / perf.t); const bad = perf.slow / perf.n; perf.n = perf.slow = perf.t = 0;
+  if (perf.rest > 0) { perf.rest--; return; } // laisser passer les chargements
+  if (bad > 0.2 && perf.q < 2) setQuality(perf.q + 1);
+}
+
+/* ============================================================
    BOUCLE
    ============================================================ */
 let demoT = 0, tickT = 0, lastT = performance.now(), xr = null, needPlace = 0;
 function update(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
+  const raw = (now - lastT) / 1000, dt = Math.min(0.05, Math.max(0.001, raw)); lastT = now;
   if (xrOn) {
+    if (state === 'jeu') watch(raw);
     const sm = xr.baseExperience.sessionManager;
     if (sm.session.visibilityState === 'hidden') { if (net.on) net.setReady(false); return; } // casque retiré ou menu système
     if (sm.currentFrame) readPads(sm.currentFrame, sm.referenceSpace);
@@ -1654,6 +1778,7 @@ function update(now) {
     if (!quiet) snd.hit(e.k, e.v, V(e.x, e.y, e.z));
     if (xrOn && e.rod >= 0) for (const h of hands) if (h.rod && h.rod.i === e.rod) pulse(h, e.k === 'bumper' ? 0.25 + e.v * 0.2 : 0.2 + e.v * 0.16, 10 + Math.min(40, e.v * 7));
   }
+  { const c = sim.chute; if (c && c.hid && !c.snd && c.t - c.th > 1.02) { c.snd = 1; if (!quiet) { const p = V(-0.42, -0.1, T.W / 2 + 0.07); snd.hit('bumper', 0.9, p); snd.hit('wall', 0.8, p); } } }
   sim.events.length = 0;
   if (xrOn && state === 'jeu' && (tickT += dt) > 0.05) { // grain léger quand la balle roule sous le pied
     tickT = 0; if (b.on && sim.time - sim.touch.t < 0.03) for (const h of hands) if (h.rod && h.rod.i === sim.touch.rod) { const v = Math.hypot(b.vx, b.vz); if (v > 0.04) pulse(h, 0.05 + Math.min(0.14, v * 0.2), 9); }
@@ -1668,7 +1793,7 @@ function update(now) {
   }
   table.setScore(match.score, 1 - Math.exp(-dt * 7));
   if (xrOn) {
-    board.m.isVisible = state === 'jeu'; { const x = net.on ? -0.66 : 0; board.m.position.x = x; board.m.rotation.y = net.on ? 0.42 : 0; } board.m.position.y += ((replay.on && replay.shown ? 1.70 : 1.26) - board.m.position.y) * (1 - Math.exp(-dt * 8)); if (msg && performance.now() > msg.until) boardDirty = true;
+    board.m.isVisible = state === 'jeu'; { const x = replay.shown ? replay.g * 0.72 : net.on ? -0.66 : 0; board.m.position.x = x; board.m.rotation.y = -x * 0.62; } board.m.position.y += ((replay.on && replay.shown ? 1.52 : 1.26) - board.m.position.y) * (1 - Math.exp(-dt * 8)); if (msg && performance.now() > msg.until) boardDirty = true;
     if (boardDirty && board.m.isVisible) { boardDirty = false; drawBoard(); }
   } else {
     demoT += dt; const port = innerWidth < innerHeight;
@@ -1740,11 +1865,12 @@ async function enterAR() {
       xr.baseExperience.onStateChangedObservable.add(s => {
         if (s === BABYLON.WebXRState.IN_XR) {
           xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); state = 'placement'; bot.letGo(); demoBot.letGo(); if (!net.on) { match.stop(); over = null; match.score = [0, 0]; }
-          apply(); table.root.setEnabled(false); table.floor.setEnabled(false); needPlace = 3; lastT = performance.now();
+          apply(); table.freeze(false); table.root.setEnabled(false); table.floor.setEnabled(false); needPlace = 3; lastT = performance.now();
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; // cadence élevée = contrôle plus fin
-          if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); ses.updateTargetFrameRate(l.includes(90) ? 90 : Math.max(...l)).catch(() => { }); }
+          if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); }
+          setQuality(0); scene.skipFrustumClipping = true;
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.075, 0.082, 0.088, 1); scene.activeCamera = cam; board.m.isVisible = false; table.root.setEnabled(true); table.floor.setEnabled(true); lastT = performance.now(); home();
+          xrOn = false; table.quality(0); scene.skipFrustumClipping = false; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.075, 0.082, 0.088, 1); scene.activeCamera = cam; board.m.isVisible = false; table.root.setEnabled(true); table.floor.setEnabled(true); lastT = performance.now(); home();
         }
       });
     }
@@ -1773,8 +1899,9 @@ addEventListener('resize', () => engine.resize());
   $('info').textContent = ok ? 'Prévois environ 2 × 2,5 m d’espace libre.' : !window.isSecureContext ? 'L’AR demande une adresse en https.' : window.self !== window.top && /Quest/.test(navigator.userAgent) ? 'L’AR est bloquée dans cet aperçu. Ouvre le fichier du jeu depuis une adresse https.' : 'AR indisponible ici. Il faut le navigateur d’un casque Quest.';
   document.body.classList.toggle('sans-ar', !ok);
 })();
-bot.setLevel(1); match.start(); drawDom();
+bot.setLevel(1, 'neutre'); match.start(); drawDom();
 engine.runRenderLoop(() => scene.render());
+table.freeze(true);
 $('charge').remove();
 
 
