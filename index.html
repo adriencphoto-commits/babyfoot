@@ -953,7 +953,7 @@ function buildTable(scene, sim) {
   // Plaque émaillée et monnayeur
   const drawPl = (g, w, h) => {
     g.fillStyle = '#f3ead3'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b5a38'; g.lineWidth = 16; g.strokeRect(18, 18, w - 36, h - 36); g.lineWidth = 4; g.strokeRect(38, 38, w - 76, h - 76);
-    g.fillStyle = '#1b5a38'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 116px "Abril Fatface", Georgia, serif'; g.fillText('Ludaro Lab', w / 2, 112); g.fillStyle = '#a3242c'; g.font = '500 44px Jost, Georgia, serif'; g.fillText('babyfoot de comptoir', w / 2, 194);
+    g.fillStyle = '#1b5a38'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 122px "Abril Fatface", Georgia, serif'; g.fillText('Ludaro', w / 2, 106); g.fillStyle = '#a3242c'; g.font = '500 50px Jost, Georgia, serif'; g.fillText('sponsorisé par les frères Leblond', w / 2, 192);
     for (const [x, y] of [[58, 58], [w - 58, 58], [58, h - 58], [w - 58, h - 58]]) { g.fillStyle = '#8b8a86'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = '#4e4d4a'; g.fillRect(x - 7, y - 1.5, 14, 3); }
   };
   const plTex = texFrom(scene, 'email', 1024, 256, drawPl);
@@ -1371,7 +1371,7 @@ class Replay {
    Un but est validé par celui qui l'encaisse.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612251926' || 1, KEEP = 180000;
+const VERSION = +'202612251940' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 59;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
