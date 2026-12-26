@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
-<title>Babyfoot AR</title>
+<title>Babyfoot AR · sons elevenlabs.io</title>
 <meta name="claude:search" content="Jeu de babyfoot de bistrot en réalité augmentée pour casque Quest, avec un mode d'essai à la souris ou au doigt. Le joueur affronte un bot à quatre niveaux sur une table réaliste en bois, balle en liège, bouliers de score. Autres noms : baby-foot, foosball, table soccer, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -108,6 +108,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
   <section data-v="regles" id="regles"></section>
   <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
+  <section data-v="accueil" style="opacity:.65;font-size:13px">Sons : elevenlabs.io</section>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
   <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
 </main>
@@ -1175,12 +1176,15 @@ function buildTable(scene, sim) {
 /* ============================================================
    SONS : tout est synthétisé, spatialisé depuis la table.
    ============================================================ */
+/* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
 class Sound {
-  constructor() { this.on = true; this.last = {}; }
+  constructor() { this.on = true; this.last = {}; this.e = {}; }
+  charger() { this.charge = Promise.all(['frappe', 'but', 'joie', 'bistrot'].map(n => fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
+  jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const c = this.ctx = new A();
+    const c = this.ctx = new A(); this.charger();
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
     const n = c.sampleRate * 2, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -1218,7 +1222,8 @@ class Sound {
     if (!this.ctx || !this.on) return;
     const t = this.ctx.currentTime; const l = this.last[k] || (this.last[k] = { t: -9, v: 0 }), e = t - l.t; if (e < 0.035 || e < 0.14 && v < l.v * 1.25) return; l.t = t; l.v = v; // rebonds serrés : seul un choc plus fort repasse
     const g = Math.min(1, Math.pow(v / 5, 0.75)), p = this.pan(), r = 0.94 + Math.random() * 0.12; this.put(p, pos); p.connect(this.out);
-    if (k === 'foot') { this.burst(p, 2300 * r, 1.2, 0.028, 1.1 * g); this.tone(p, 760 * r, 0.05, 0.42 * g, 'triangle', 520); this.tone(p, 1710 * r, 0.09, 0.09 * g); }
+    if (k === 'foot' && this.jouer('frappe', p, 1.1 * g, r)) { }
+    else if (k === 'foot') { this.burst(p, 2300 * r, 1.2, 0.028, 1.1 * g); this.tone(p, 760 * r, 0.05, 0.42 * g, 'triangle', 520); this.tone(p, 1710 * r, 0.09, 0.09 * g); }
     else if (k === 'wall') { this.tone(p, 310 * r, 0.075, 0.8 * g, 'triangle', 190); this.burst(p, 1100, 0.8, 0.03, 0.7 * g); }
     else if (k === 'floor') { if (v > 0.35) this.burst(p, 420, 0.8, 0.04, 0.5 * g); }
     else if (k === 'post' || k === 'rod') { for (const [f, a] of [[1180, 0.22], [2470, 0.15], [3890, 0.08]]) this.tone(p, f * r, 0.28, a * g); this.burst(p, 2600, 1, 0.02, 0.6 * g); }
@@ -1229,7 +1234,7 @@ class Sound {
   }
   chute(pos) { // la balle descend dans le meuble
     if (!this.ctx || !this.on) return; const p = this.pan(); this.put(p, pos); p.connect(this.out);
-    for (let i = 0; i < 9; i++) this.burst(p, 240 + 40 * (i % 3), 2, 0.09, 0.5 - i * 0.04, 'bandpass', 0.12 + i * 0.085);
+    if (!this.jouer('but', p, 1, 0.96 + Math.random() * 0.08)) for (let i = 0; i < 9; i++) this.burst(p, 240 + 40 * (i % 3), 2, 0.09, 0.5 - i * 0.04, 'bandpass', 0.12 + i * 0.085);
     setTimeout(() => p.disconnect(), 1600);
   }
   slow(kind) { // accents du ralenti
@@ -1252,7 +1257,7 @@ class Sound {
 class Ambiance {
   constructor(snd) { this.snd = snd; this.want = false; this.next = 3; this.perco = 25; }
   async prepare() { // le brouhaha est calculé à part, une seule fois, sans gêner l'image
-    if (this.started || !this.snd.ctx || !window.OfflineAudioContext) return; this.started = true;
+    if (this.started || !this.snd.ctx || !window.OfflineAudioContext) return; this.started = true; await this.snd.charge; const vrai = this.snd.e.bistrot; if (vrai) return this.poser(vrai);
     const c = this.snd.ctx, sr = 24000, D = 15, X = 1.5, o = new OfflineAudioContext(1, sr * (D + X), sr), R = (a, b) => a + Math.random() * (b - a), bus = o.createGain(), lp = o.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; bus.connect(lp);
     const ir = o.createBuffer(1, sr * 0.7, sr), q = ir.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr * 7); const salle = o.createConvolver(), sec = o.createGain(), mou = o.createGain(); salle.buffer = ir; sec.gain.value = 0.45; mou.gain.value = 0.8; lp.connect(sec).connect(o.destination); lp.connect(salle).connect(mou).connect(o.destination);
     const VOY = [[730, 1090], [570, 840], [300, 870], [530, 1840], [270, 2100], [440, 1020], [600, 1500]];
@@ -1264,7 +1269,10 @@ class Ambiance {
     }
     const src = await o.startRendering(), a = src.getChannelData(0), n = sr * D, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), m = sr * X; let e = 0;
     for (let i = 0; i < n; i++) { d[i] = i < m ? a[i] * Math.sin(i / m * 1.5708) + a[n + i] * Math.cos(i / m * 1.5708) : a[i]; e += d[i] * d[i]; } const k = 0.1 / Math.sqrt(e / n); for (let i = 0; i < n; i++) d[i] *= k; // boucle sans couture, niveau fixe
-    this.buf = b; this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.snd.out);
+    this.poser(b);
+  }
+  poser(b) {
+    const c = this.snd.ctx; this.g = c.createGain(); if (b === this.snd.e.bistrot) { const d = b.getChannelData(0); let e = 0; for (let i = 0; i < d.length; i += 4) e += d[i] * d[i]; const k = 0.1 / Math.sqrt(e * 4 / d.length); for (let i = 0; i < d.length; i++) d[i] *= k; } this.g.gain.value = 0; this.g.connect(this.snd.out);
     for (const [x, z, off, r] of [[-2.6, -2.2, 0, 1], [2.8, 1.4, 6.5, 0.97]]) { const l = c.createBufferSource(), p = this.snd.pan(); l.buffer = b; l.loop = true; l.playbackRate.value = r; p.rolloffFactor = 0.3; this.snd.put(p, { x, y: 1.3, z }); l.connect(p).connect(this.g); l.start(0, off); }
   }
   frame(dt, want) {
@@ -1281,7 +1289,8 @@ class Ambiance {
   }
   vapeur() { const s = this.snd, p = this.coin(3500), c = s.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(); n.buffer = s.noise; n.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(3800, t); f.frequency.linearRampToValueAtTime(5200, t + 2); f.Q.value = 0.8; a.gain.setValueAtTime(1e-4, t); a.gain.exponentialRampToValueAtTime(0.035, t + 0.5); a.gain.setValueAtTime(0.035, t + 1.5); a.gain.exponentialRampToValueAtTime(1e-4, t + 2.4); n.connect(f).connect(a).connect(p); n.start(t); n.stop(t + 2.5); }
   salle(kind) { // la salle réagit : but, but encaissé, gamelle, victoire
-    if (!this.want || !this.g) return; const s = this.snd, c = s.ctx, t = c.currentTime + 0.12, R = (a, b) => a + Math.random() * (b - a);
+    if (!this.want || !this.g) return; if ((kind === 'but' || kind === 'victoire') && this.snd.e.joie) { this.snd.jouer('joie', this.coin(4000), kind === 'but' ? 0.7 : 1, 0.97 + Math.random() * 0.06); if (kind === 'victoire') setTimeout(() => this.snd.jouer('joie', this.coin(4000), 0.9, 0.92), 900); return; }
+    const s = this.snd, c = s.ctx, t = c.currentTime + 0.12, R = (a, b) => a + Math.random() * (b - a);
     const [f1, f2, haut, bas, dur, vol] = { but: [680, 1080, 1.35, 1.05, 0.95, 0.24], contre: [480, 860, 1.0, 0.78, 0.8, 0.13], gamelle: [330, 800, 0.92, 1.3, 0.85, 0.22], victoire: [700, 1120, 1.3, 1.45, 1.6, 0.26] }[kind];
     for (let i = 0; i < 9; i++) { const o = c.createOscillator(), a = c.createGain(), b1 = c.createBiquadFilter(), b2 = c.createBiquadFilter(), p = this.coin(3500), f = (i % 2 ? R(170, 230) : R(105, 150)), t0 = t + R(0, 0.22), d = dur * R(0.75, 1.15); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * haut, t0); o.frequency.linearRampToValueAtTime(f * bas, t0 + d); b1.type = b2.type = 'bandpass'; b1.frequency.value = f1 * R(0.92, 1.08); b2.frequency.value = f2 * R(0.92, 1.08); b1.Q.value = 4; b2.Q.value = 6; a.gain.setValueAtTime(1e-4, t0); a.gain.exponentialRampToValueAtTime(vol, t0 + 0.10); a.gain.setValueAtTime(vol, t0 + d * 0.5); a.gain.exponentialRampToValueAtTime(1e-4, t0 + d); o.connect(b1).connect(a); o.connect(b2).connect(a); a.connect(p); o.start(t0); o.stop(t0 + d + 0.05); }
     const claps = kind === 'victoire' ? 70 : kind === 'but' ? 16 : 0; if (claps) { const p = this.coin(5000), q = this.coin(5000); for (let i = 0; i < claps; i++) s.burst(i % 2 ? p : q, R(1000, 2100), 1.3, 0.035, R(0.12, 0.30), 'bandpass', 0.35 + R(0, kind === 'victoire' ? 3 : 1.1)); }
@@ -1431,7 +1440,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612261144' || 1, KEEP = 180000;
+const VERSION = +'202612261533' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
