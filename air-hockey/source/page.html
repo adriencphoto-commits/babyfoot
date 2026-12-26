@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<title>Air Hockey AR · sons elevenlabs.io</title>
+<meta name="claude:search" content="Jeu d’air hockey en réalité augmentée pour casque Quest, jouable aussi à la souris ou au doigt. Une table de bistrot en bois et laiton, six bots sur quatre niveaux, une partie à deux en ligne et quatre exercices. Autres noms : hockey sur coussin d’air, palet, poussoir, WebXR.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/*@CSS@*/
+#titre{font-size:clamp(34px,5vw,45px)}
+@media(orientation:landscape) and (min-width:700px){#consigne{left:12px;top:72px;transform:none;width:min(290px,25vw)}#consigne>div{flex-wrap:wrap}#c-aide{display:block!important}}
+</style>
+</head>
+<body data-etat="accueil">
+<canvas id="vue" aria-label="Table d’air hockey en 3D"></canvas>
+<style>#biblio{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;box-sizing:border-box;border:1.5px solid rgba(243,234,214,.45);border-radius:10px;background:#15314f;color:#f3ead6;font:600 16px/1 Jost,system-ui,sans-serif;text-decoration:none;white-space:nowrap}#biblio:focus-visible{outline:3px solid #f3ead6;outline-offset:2px}@media (min-width:760px),(orientation:landscape){#biblio{left:auto;right:calc(16px + env(safe-area-inset-right))}}body.xr #biblio,body[data-etat]:not([data-etat=accueil]):not([data-etat=menu]) #biblio,body:has(#menu[hidden]) #biblio,#biblio[hidden]{display:none}</style>
+<a id="biblio" class="biblio" href="../../ludaro/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Tous les jeux</a>
+<script>/* retour à la bibliothèque Ludaro ; une partie en pause se confirme */
+{ const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
+<main id="menu">
+  <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Air Hockey</h1><p id="sous"></p></header>
+  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>six adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, chacun son appareil</span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>quatre gestes, dix essais</span></button><p id="note"></p></section>
+  <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
+  <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
+  <section data-v="solo"><div id="habitues" class="cartes" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
+  <section id="fin" data-v="pause duo"><div id="bilan"><div><span id="moi1">Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl><button id="revoir" type="button" hidden>Revoir le dernier but</button></section>
+  <section data-v="duo">
+    <div id="identite"></div>
+    <div id="places" class="places" hidden><div class="place a"><b id="p-moi">Toi</b><span id="e-moi"></span></div><div class="place b"><b id="p-ami">Ton ami</b><span id="e-ami"></span></div></div>
+    <div id="libre" class="choix"><h2>Inviter un ami</h2><p>Tu crées la table, il te rejoint avec un code.</p><button id="creer" class="fort" type="button">Créer la table</button></div>
+    <div id="venir" class="choix"><h2>Rejoindre un ami</h2><p>Tape le code qu’il t’a envoyé.</p><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la table, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
+    <button id="copier" type="button" hidden>Envoyer le lien</button>
+    <p id="etatduo" role="status"></p>
+    <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  </section>
+  <section data-v="reglages" id="options"></section>
+  <section data-v="regles" id="regles"></section>
+  <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
+  <p id="erreur" role="alert"></p>
+  <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
+  <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <section data-v="accueil" style="display:flex;justify-content:space-between;margin:0"><a class="lien" id="v-baby" href="../index.html#babyfoot" style="display:inline-block;font-size:15px">Passer au babyfoot</a><a class="lien" href="credits.html" style="display:inline-block;font-size:15px">Crédits</a></section>
+</main>
+<div id="jeu"><div><div id="marque"><span class="eq"><em id="moi2">Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
+<div id="consigne" hidden><div><b id="c-nom"></b><span id="c-points"></span></div><p id="c-but"></p><p id="c-aide"></p></div>
+<div id="annonce" role="status"></div>
+<div id="aide"></div>
+<div id="charge">On branche la soufflerie…</div>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js" integrity="sha384-XfXiVN6DZt3wb36Y5cmq7/BNklkkZPfLx6z/nsqk3MHwiB/bPdnEs6Yagwa9aaEq" crossorigin="anonymous"></script>
+<script>
+{
+/*@CODE@*/
+}
+</script>
+</body>
+</html>
