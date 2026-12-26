@@ -94,6 +94,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
   <section data-v="solo"><div id="habitues" class="cartes" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
   <section id="fin" data-v="pause duo"><div id="bilan"><div><span id="moi1">Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl><button id="revoir" type="button" hidden>Revoir le plus beau but</button></section>
   <section data-v="duo">
+    <div id="identite"></div>
     <div id="places" class="places" hidden><div class="place a"><b id="p-moi">Toi</b><span id="e-moi"></span></div><div class="place b"><b id="p-ami">Ton ami</b><span id="e-ami"></span></div></div>
     <div id="formule"></div>
     <div id="libre" class="choix"><h2>Inviter un ami</h2><p>Vous jouez</p><div id="formule0"></div><button id="creer" class="fort" type="button">Créer la table</button></div>
@@ -1430,7 +1431,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612260643' || 1, KEEP = 180000;
+const VERSION = +'202612261113' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -1598,7 +1599,7 @@ class Net {
     const M = this.match, S = this.sim;
     if (m.k === 'pret') { this.peerReady = !!m.v; this.onEvent('pret', this.peerReady); }
     else if (m.k === 'fini') this.hold = 0;
-    else if (m.k === 'mic' || m.k === 'rtc' || m.k === 'guide') this.onVoice(m);
+    else if (m.k === 'mic' || m.k === 'rtc' || m.k === 'guide' || m.k === 'moi') this.onVoice(m);
     else if (m.k === 'place') { if (this.host) this.setMode(this.equipe, !this.devant, this.paire); }
     else if (m.k === 'mode') { if (!this.host) this.setMode(!!m.eq, !!m.dv, String(m.pr || '')); }
     else if (m.k === 'raz') { if (this.host) this.begin(); }
@@ -1690,6 +1691,58 @@ class Net {
   }
 }
 
+/* ============================================================
+   L'IDENTITÉ : un prénom, une couleur, un couvre-chef.
+   Gardés dans le navigateur, communs à tous les jeux du site.
+   Fichier identique dans chaque jeu.
+   ============================================================ */
+const Id = (() => {
+  const CLE = 'ludaro-moi', COUL = [['rouge', '#b3262e'], ['orange', '#d2691e'], ['jaune', '#e0ab2e'], ['vert', '#2f7d4f'], ['bleu', '#1f57b8'], ['violet', '#6d3a8f']], CHEFS = [['beret', 'Béret'], ['casquette', 'Casquette'], ['bonnet', 'Bonnet'], ['melon', 'Melon']];
+  // tout ce qui vient de l'autre appareil est ramené à des valeurs connues
+  const propre = m => ({ nom: String((m && m.nom) || '').normalize('NFC').replace(/[^\p{L}\p{N} '’.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12), c: Math.min(COUL.length - 1, Math.max(0, m && m.c | 0)), h: CHEFS.some(q => q[0] === (m && m.h)) ? m.h : 'beret' });
+  let s = null; try { s = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { }
+  const moi = propre(s || { c: Math.floor(Math.random() * COUL.length), h: CHEFS[Math.floor(Math.random() * CHEFS.length)][0] });
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(moi)); } catch (e) { } }; if (!s) garder();
+  const hex = q => COUL[(q || moi).c][1], accord = q => CHEFS.find(x => x[0] === q.h)[1].toLowerCase() + ' ' + (q.h === 'casquette' ? { vert: 'verte', bleu: 'bleue', violet: 'violette' }[COUL[q.c][0]] || COUL[q.c][0] : COUL[q.c][0]);
+
+  /* le petit formulaire, posé dans la page de chaque jeu ; change() est appelé à chaque retouche */
+  function champs(boite, change) {
+    if (!boite) return; if (!champs.css) { champs.css = document.head.appendChild(document.createElement('style')); champs.css.textContent = '.identite summary{cursor:pointer;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:4px}.identite div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.identite input{width:100%;-webkit-user-select:text;user-select:text;letter-spacing:0!important;text-transform:none!important;font-size:18px!important;font-weight:400!important}.identite .c button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}.identite .c button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px}.identite .h button{flex:1 1 40%;min-height:44px}.identite .h button[aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor;font-weight:600}'; }
+    const el = (t, o) => Object.assign(document.createElement(t), o), d = el('details', { className: 'identite', open: !moi.nom }), r = el('summary'), n = el('input', { type: 'text', maxLength: 12, placeholder: 'Ton prénom', value: moi.nom, autocomplete: 'off', spellcheck: false }), c = el('div', { className: 'c' }), h = el('div', { className: 'h' }); n.setAttribute('aria-label', 'Ton prénom'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Ta couleur'); h.setAttribute('role', 'group'); h.setAttribute('aria-label', 'Ton couvre-chef');
+    const voir = () => { r.textContent = `${moi.nom || 'Toi'}, ${accord(moi)}`; for (const [i, b] of [...c.children].entries()) b.setAttribute('aria-pressed', i === moi.c); for (const [i, b] of [...h.children].entries()) b.setAttribute('aria-pressed', CHEFS[i][0] === moi.h); }, maj = () => { garder(); voir(); change && change(); };
+    COUL.forEach(([l, x], i) => { const b = el('button', { type: 'button' }); b.style.background = x; b.setAttribute('aria-label', l); b.onclick = () => { moi.c = i; maj(); }; c.append(b); }); CHEFS.forEach(([k, l]) => { const b = el('button', { type: 'button', textContent: l }); b.onclick = () => { moi.h = k; maj(); }; h.append(b); });
+    n.oninput = () => { moi.nom = propre({ nom: n.value }).nom; maj(); }; n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); n.blur(); d.open = false; } }; const l = el('div'); l.append(n); d.append(r, l, c, h); boite.replaceChildren(d); voir();
+  }
+
+  /* les couvre-chefs, taillés pour un crâne de 16 cm centré en (0, -0.015, 0.07), visage vers -z */
+  function chapeaux(scene, parent, mk) {
+    const B = BABYLON, M = B.MeshBuilder, n = new B.TransformNode('couvre-chef', scene), tissu = mk('tissu du chapeau', '#b3262e', 0.85), noir = mk('ruban', '#15191d', 0.6), clair = mk('pompon', '#f2ead8', 0.95), G = {}; n.parent = parent;
+    const pose = (g, m, mt, x, y, z) => { m.material = mt; m.parent = g; m.position.set(x, y, z); m.isPickable = false; return m; }, groupe = k => { const g = G[k] = new B.TransformNode(k, scene); g.parent = n; return g; }, calotte = (g, l, h, p, y, mt = tissu) => pose(g, M.CreateSphere('calotte', { diameterX: l, diameterY: h, diameterZ: p, segments: 18, slice: 0.5 }, scene), mt, 0, y, 0.072);
+    { const g = groupe('beret'); pose(g, M.CreateSphere('beret', { diameterX: 0.215, diameterY: 0.115, diameterZ: 0.245, segments: 18 }, scene), tissu, 0.010, 0.084, 0.078).rotation.z = -0.14; pose(g, M.CreateCylinder('queue', { height: 0.024, diameter: 0.008 }, scene), tissu, 0.018, 0.147, 0.078); }
+    { const g = groupe('casquette'); calotte(g, 0.182, 0.215, 0.218, 0.030); const v = pose(g, M.CreateCylinder('visière de casquette', { height: 0.009, diameter: 0.172, tessellation: 32 }, scene), noir, 0, 0.049, -0.022); v.rotation.x = 0.10; pose(g, M.CreateSphere('bouton', { diameter: 0.014, segments: 8 }, scene), noir, 0, 0.138, 0.072); }
+    { const g = groupe('bonnet'); calotte(g, 0.184, 0.235, 0.222, 0.030); const t = pose(g, M.CreateTorus('revers', { diameter: 0.178, thickness: 0.038, tessellation: 28 }, scene), tissu, 0, 0.040, 0.072); t.scaling.set(1, 1.15, 1.18); pose(g, M.CreateSphere('pompon', { diameter: 0.062, segments: 10 }, scene), clair, 0, 0.166, 0.072); }
+    { const g = groupe('melon'); calotte(g, 0.186, 0.265, 0.224, 0.036); const b = pose(g, M.CreateTorus('bord', { diameter: 0.232, thickness: 0.026, tessellation: 32 }, scene), tissu, 0, 0.044, 0.072); b.scaling.set(1, 0.55, 1.14); const r = pose(g, M.CreateCylinder('ruban', { height: 0.026, diameterBottom: 0.188, diameterTop: 0.184, tessellation: 28 }, scene), noir, 0, 0.060, 0.072); r.scaling.z = 1.2; }
+    return { n, tissu, G, mettre(q) { for (const k in G) G[k].setEnabled(k === q.h); tissu.albedoColor = B.Color3.FromHexString(hex(q)).toLinearSpace(); } };
+  }
+
+  /* la plaque au-dessus de la tête : le prénom, dans sa couleur ; elle se tourne vers toi */
+  function plaque(scene, parent, police = 'system-ui, sans-serif', k = 1) {
+    const B = BABYLON, W = 0.30 * k, H = 0.075 * k, t = new B.DynamicTexture('prénom', { width: 512, height: 128 }, scene, true), m = B.MeshBuilder.CreatePlane('prénom', { width: W, height: H, sideOrientation: B.Mesh.DOUBLESIDE }, scene), a = new B.StandardMaterial('prénom', scene), inv = new B.Matrix(), c = new B.Vector3(); t.hasAlpha = true;
+    a.disableLighting = true; a.emissiveTexture = t; a.opacityTexture = t; a.diffuseColor = a.specularColor = a.emissiveColor = B.Color3.Black(); a.backFaceCulling = false; a.fogEnabled = false; a.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); const uv = m.getVerticesData('uv'), pos = m.getVerticesData('position'), nor = m.getVerticesData('normal'); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = nor[i * 3 + 2] > 0 ? pos[i * 3] / W + 0.5 : 0.5 - pos[i * 3] / W; m.setVerticesData('uv', uv); m.material = a; m.parent = parent; m.isPickable = false; m.setEnabled(false); let vu = '';
+    return { m, ecrire(q) { const cle = q ? q.nom + q.c : ''; if (cle === vu) return; vu = cle; m.nom = q && q.nom; const g = t.getContext(); g.clearRect(0, 0, 512, 128); if (m.nom) { g.font = `600 64px ${police}`; const l = Math.min(500, g.measureText(q.nom).width + 64), x = 256 - l / 2; g.fillStyle = hex(q); g.beginPath(); g.moveTo(x + 52, 12); g.arcTo(x + l, 12, x + l, 116, 52); g.arcTo(x + l, 116, x, 116, 52); g.arcTo(x, 116, x, 12, 52); g.arcTo(x, 12, x + l, 12, 52); g.fill(); g.fillStyle = q.c === 2 ? '#1c1408' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.nom, 256, 68, 440); } t.update(); },
+      placer(on, x, y, z) { on = !!(on && m.nom); m.setEnabled(on); if (!on) return; m.position.set(x, y, z); const cam = scene.activeCamera; if (m.parent) { m.parent.computeWorldMatrix(true).invertToRef(inv); B.Vector3.TransformCoordinatesToRef(cam.globalPosition, inv, c); } else c.copyFrom(cam.globalPosition); m.rotation.y = Math.atan2(c.x - x, c.z - z); } };
+  }
+
+  /* la voix rendue visible : v monte vite, retombe doucement */
+  const lueur = { v: 0, suivre(niveau, dt) { const b = Math.min(1, Math.sqrt(Math.max(0, niveau)) * 2.2); this.v += (b - this.v) * (1 - Math.exp(-dt * (b > this.v ? 28 : 7))); if (this.v < 0.004) this.v = 0; return this.v; }, teindre(m, q) { const c = BABYLON.Color3.FromHexString(hex(q)).toLinearSpace(), k = this.v * 3.2, w = this.v * 0.14; m.emissiveColor.set(c.r * k + w, c.g * k + w, c.b * k + w); } };
+  /* l'ami en casque : couvre-chef et prénom posés sur sa tête, visière qui s'éclaire quand il parle */
+  function habiller(scene, tete, mk, visiere, police) {
+    const ch = chapeaux(scene, tete, mk), pl = plaque(scene, tete.parent, police); let vu = '';
+    return { vivre(q, niveau, dt, plaqueVue = true) { const cle = q.nom + q.c + q.h; if (cle !== vu) { vu = cle; ch.mettre(q); pl.ecrire(q); } lueur.suivre(niveau, dt); lueur.teindre(visiere, q); const p = tete.position; pl.placer(plaqueVue, p.x, p.y + 0.27, p.z + 0.03); } };
+  }
+  return { moi, propre, hex, accord, champs, chapeaux, plaque, habiller, lueur, COUL, CHEFS, dire: () => ({ k: 'moi', nom: moi.nom, c: moi.c, h: moi.h }), inconnu: () => ({ nom: '', c: 4, h: 'beret' }) };
+})();
+
 /* L'adversaire : une tête et deux gants, posés dans ma pièce. */
 class Avatar {
   constructor(scene, table) {
@@ -1699,7 +1752,6 @@ class Avatar {
     this.head = new B.TransformNode('tete', scene); this.head.parent = this.root; this.head.rotationQuaternion = new B.Quaternion();
     const add = (m, mt, par, x, y, z) => { m.material = mt; m.parent = par; m.position.set(x, y, z); m.isPickable = false; return m; };
     add(MB.CreateSphere('crane', { diameterX: 0.165, diameterY: 0.225, diameterZ: 0.20, segments: 20 }, scene), skin, this.head, 0, -0.015, 0.07);
-    add(MB.CreateSphere('bonnet', { diameterX: 0.176, diameterY: 0.20, diameterZ: 0.212, segments: 20, slice: 0.5 }, scene), blue, this.head, 0, 0.022, 0.072);
     const v = add(MB.CreateCapsule('visiere', { radius: 0.038, height: 0.158, tessellation: 16, capSubdivisions: 6 }, scene), dark, this.head, 0, 0, -0.018); v.rotation.z = Math.PI / 2; v.scaling.z = 0.8;
     const neck = add(MB.CreateCylinder('cou', { height: 0.10, diameterTop: 0.085, diameterBottom: 0.092, tessellation: 18 }, scene), skin, this.head, 0, -0.14, 0.085); neck.rotation.x = 0;
     const prof = [[0, 0.02], [0.052, 0.015], [0.075, -0.012], [0.15, -0.045], [0.205, -0.09], [0.212, -0.14], [0.19, -0.24], [0.165, -0.34], [0.10, -0.40], [0, -0.42]].map(q => new B.Vector3(q[0], q[1], 0));
@@ -1707,7 +1759,7 @@ class Avatar {
     this.hands = [-1, 1].map(s => { const n = new B.TransformNode('main', scene); n.parent = this.root; n.rotationQuaternion = new B.Quaternion(); add(MB.CreateSphere('gant', { diameterX: 0.072, diameterY: 0.066, diameterZ: 0.098, segments: 14 }, scene), blue, n, 0, 0, 0); const t = add(MB.CreateCapsule('pouce', { radius: 0.012, height: 0.05, tessellation: 10 }, scene), blue, n, -s * 0.030, 0.022, -0.012); t.rotation.x = -1.1; const c = add(MB.CreateCylinder('manchette', { height: 0.035, diameter: 0.062, tessellation: 18 }, scene), skin, n, 0, 0, 0.058); c.rotation.x = Math.PI / 2; return n; });
     this.T = { h: new B.Vector3(0, 1.62, -1.02), q: B.Quaternion.RotationAxis(new B.Vector3(1, 0, 0), -0.35) };
     this.T.q = B.Quaternion.RotationAxis(new B.Vector3(0, 1, 0), Math.PI).multiply(this.T.q);
-    this.T.face = this.T.q.clone(); this.v = new B.Vector3(); this.q = new B.Quaternion(); this.root.setEnabled(false); this.cloth = blue;
+    this.T.face = this.T.q.clone(); this.v = new B.Vector3(); this.q = new B.Quaternion(); this.root.setEnabled(false); this.cloth = blue; this.habit = Id.habiller(scene, this.head, mat, dark, 'Jost, system-ui, sans-serif');
   }
   color(hex) { this.cloth.albedoColor = BABYLON.Color3.FromHexString(hex).toLinearSpace(); }
   update(net, dt, view) {
@@ -1768,6 +1820,8 @@ class Voice {
     } else if (ok && d.type === 'answer' && this.net.host && this.pc && m.id === this.id) { await this.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); for (const c of this.early.splice(0)) await this.pc.addIceCandidate(c); }
     else if (m.c && this.pc && m.id === this.id) { if (this.pc.remoteDescription) await this.pc.addIceCandidate(m.c); else this.early.push(m.c); }
   }
+  // volume de la voix reçue, de 0 à 1 : lu dans les paquets, sans toucher au son
+  niveau() { if (!this.foe || !this.pc) return 0; try { const r = this.pc.getReceivers()[0], q = r && r.getSynchronizationSources ? r.getSynchronizationSources()[0] : null; return q && performance.timeOrigin + performance.now() - q.timestamp < 600 || q && performance.now() - q.timestamp < 600 ? q.audioLevel || 0 : 0; } catch (e) { return 0; } }
   setHear(v) { this.hear = v; if (this.audio) this.audio.muted = !v; }
   cut() { if (this.pc) this.pc.close(); this.pc = null; this.queue = null; if (this.audio) this.audio.srcObject = null; this.foe = false; }
   back() { if (this.stream) { this.attach(); this.net.tell({ k: 'mic', v: this.mic }); } }
@@ -1949,7 +2003,7 @@ const sim = new Sim(), table = buildTable(scene, sim), match = new Match(sim, { 
 const bot = new Bot(sim, 1, cfg.level), demoBot = new Bot(sim, 0, 1), snd = new Sound(), amb = new Ambiance(snd), tournoi = new Tournoi();
 const duoBots = [new Bot(sim, 1, 1), new Bot(sim, 1, 1)]; duoBots[0].post = 0; duoBots[1].post = 2; // l'équipe d'en face au 2 contre 2
 const replay = new Replay(scene, table, sim); replay.sfx = k => snd.slow(k);
-const net = new Net(sim, match), voix = new Voice(net), avatar = new Avatar(scene, table);
+const net = new Net(sim, match), voix = new Voice(net), avatar = new Avatar(scene, table), nomAmi = min => (net.autre && net.autre.nom) || (min ? 'ton ami' : 'Ton ami'); net.autre = null;
 const atelier = new Atelier(sim);
 const mine = sim.rods.filter(r => r.team === 0);
 bot.law = duoBots[0].law = duoBots[1].law = match.opt;
@@ -2010,8 +2064,8 @@ function announce(e, team, pts, demi) {
   boardDirty = true;
 }
 const nomDe = k => STYLES[k] ? STYLES[k].name : 'Bot';
-const who = () => eq() ? paire().nom : net.on ? 'Ami' : nomDe(adv());
-const foe = () => eq() ? paire().nom.replace(/^Les /, 'les ') : net.on ? 'ton ami' : nomDe(adv());
+const who = () => eq() ? paire().nom : net.on ? (net.autre && net.autre.nom) || 'Ami' : nomDe(adv());
+const foe = () => eq() ? paire().nom.replace(/^Les /, 'les ') : net.on ? nomAmi(1) : nomDe(adv());
 const deLui = () => ('de ' + foe()).replace('de les ', 'des ').replace('de Andrea', 'd’Andrea');
 const moi = () => eq() ? 'vous' : 'toi', Moi = () => eq() ? 'Vous' : 'Toi';
 const QUIPS = { // [il marque, il encaisse]
@@ -2316,7 +2370,7 @@ function drawMenu() {
   // salon à deux, pause et fin de match
   page = 'menu'; titre(over !== null ? fin() : net.on && match.state === 'idle' ? 'Table ' + net.code : tournoi.on ? tournoi.nom : 'Pause');
   let y = 170; const [cA, cB] = sides(), w = (W - 14) / 2, h = net.on ? 180 : 150, mid = y + h / 2;
-  [[cA, eq() ? (net.poste ? 'Toi, devant' : 'Toi, derrière') : 'Toi', match.score[0], 'Lance quand tu veux'], [eq() ? cA : cB, eq() ? (net.poste ? 'Ton ami, derrière' : 'Ton ami, devant') : who(), match.score[1], net.cut ? 'Liaison coupée' : net.peerReady ? 'Prêt, il t’attend' : 'Pas encore prêt']].forEach((t, i) => {
+  [[cA, eq() ? (net.poste ? 'Toi, devant' : 'Toi, derrière') : 'Toi', match.score[0], 'Lance quand tu veux'], [eq() ? cA : cB, eq() ? (net.poste ? nomAmi() + ', derrière' : nomAmi() + ', devant') : who(), match.score[1], net.cut ? 'Liaison coupée' : net.peerReady ? 'Prêt, il t’attend' : 'Pas encore prêt']].forEach((t, i) => {
     const x = M + i * (w + 14); rr(g, x, y, w, h, 12); g.fillStyle = t[0]; g.fill(); text(g, t[1], x + 32, net.on ? mid - 28 : mid, eq() ? 50 : t[1].length > 8 ? 48 : 62, 400, EMAIL.creme, 'left', AFFICHE);
     if (net.on) { g.beginPath(); g.arc(x + 44, mid + 42, 10, 0, 7); g.lineWidth = 3; g.strokeStyle = g.fillStyle = EMAIL.creme; i && net.peerReady ? g.fill() : g.stroke(); text(g, t[3], x + 68, mid + 44, 34); }
     if (!eq() && (!net.on || match.state !== 'idle')) text(g, `${t[2]}`, x + w - 36, mid + 6, 120, 400, EMAIL.creme, 'right', AFFICHE);
@@ -2503,7 +2557,7 @@ function update(now) {
   if (snd.ctx) { snd.frame(quiet || !b.on || state !== 'jeu' ? 0 : Math.hypot(b.vx, b.vz) * (sim.grip ? 0.35 : 1), b.y < T.ballR + 0.002, V(b.x, b.y, b.z), state === 'jeu' ? slide : 0, V(0, 0.08, T.W / 2)); }
 
   amb.frame(dt, cfg.ambiance && cfg.sound && (xrOn || state === 'jeu' || (state === 'menu' && !!snd.ctx)));
-  table.sync(dt); avatar.update(net, dt, xrOn || !eq() && innerWidth > innerHeight);
+  table.sync(dt); avatar.update(net, dt, xrOn || !eq() && innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
   if (replay.on) {
     if (xrOn) { if (replay.shown) for (const h of hands) h.halo.isVisible = false; if (replay.shown && hands.some(h => h.ok && h.aDown)) replay.stop(true); }
     if (replay.on) replay.update(dt);
@@ -2558,6 +2612,7 @@ net.onEvent = (e, v) => {
   }
   if (e === 'connecte' || e === 'retour' || e === 'parti') teams();
   if (e === 'parti' && atelier.on) atelier.stop();
+  if (e === 'connecte' || e === 'retour') net.tell(Id.dire());
   if (e === 'coupe') { voix.cut(); replay.stop(); msg = null; if (state === 'jeu') say('Liaison coupée', 'on garde la table, ton ami revient', 600, COL.rose); drawDom(); boardDirty = true; return; }
   if (e === 'retour' || (e === 'connecte' && net.resume)) { // reprise : le score de l'hôte fait foi
     const q = net.resume; net.resume = null; if (e === 'connecte') net.keep = q;
@@ -2566,11 +2621,11 @@ net.onEvent = (e, v) => {
   if (e === 'retour') { if (net.host && !['idle', 'over'].includes(match.state)) match.serve(1.5); msg = null; $('annonce').classList.remove('on'); if (state === 'jeu') say('Te revoilà', '', 1.2); voix.back(); drawDom(); if (xrOn && panel.m.isVisible) showPanel(panel.kind); boardDirty = true; return; }
   if (e === 'connecte') { tournoi.on = false; replay.stop(); demoBot.letGo(); bot.letGo(); letGoAll(); match.stop(); match.net = net; match.score = [0, 0]; over = null; startOk = false; if (net.keep) { const q = net.keep; net.keep = null; if (net.host) { match.score = [num(q.s[0], 0, 99), num(q.s[1], 0, 99)]; match.n = q.n || 0; match.pend = q.p || 0; } if (q.jeu) { match.state = 'attente'; if (!net.host) match.score = q.garde ? [num(q.s[0], 0, 99), num(q.s[1], 0, 99)] : match.score; } } if (state !== 'placement') state = 'menu'; vue = 'duo'; apply(); snd.tick(true); if (xrOn) showPanel('menu'); }
   else if (e === 'parti') { for (const b of duoBots) b.letGo(); voix.quit(); for (const r of sim.rods) { if (r.held) sim.release(r); r.nets = undefined; } replay.stop(); letGoAll(); match.stop(); match.score = [0, 0]; over = null; apply(); say('Ton ami est parti', '', 4, COL.rose); vue = 'duo'; if (xrOn) { state = 'menu'; showPanel('menu'); } else home(); }
-  else if (e === 'pret') { if (state === 'jeu' && !atelier.on) { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say('Ton ami est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
+  else if (e === 'pret') { if (state === 'jeu' && !atelier.on) { if (v) { msg = null; $('annonce').classList.remove('on'); say('C’est parti', '', 1.4); } else if (match.state !== 'over') say(nomAmi() + ' est en pause', 'la partie reprend avec lui', 600, COL.rose); } }
   drawDom(); boardDirty = true;
 };
 net.onChange = () => { sim.allure = match.opt.allure; drawDom(); };
-net.onVoice = m => m.k === 'guide' ? (net.apprend = !!m.v, drawDom()) : voix.signal(m);
+net.onVoice = m => m.k === 'moi' ? (net.autre = Id.propre(m), drawDom(), boardDirty = true, xrOn && panel.kind === 'menu' && drawMenu()) : m.k === 'guide' ? (net.apprend = !!m.v, drawDom()) : voix.signal(m);
 voix.onChange = () => { drawDom(); boardDirty = true; if (xrOn && panel.kind === 'menu') drawMenu(); };
 const cadre = window.self !== window.top;
 let vue = 'accueil', avant = 'accueil', arOk = false;
@@ -2582,12 +2637,13 @@ function duoDom() {
   $('maj').hidden = !(net.old || nouvelle); $('b-micro').hidden = $('micro').hidden = !net.on; const mt = voix.err || (voix.mic ? 'Micro ouvert' : 'Micro coupé'); $('b-micro').textContent = voix.err ? mt : voix.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'; $('b-micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-label', voix.mic ? 'Couper le micro' : 'Ouvrir le micro');
   $('libre').hidden = $('venir').hidden = cadre || net.on || ['ouverture', 'attente', 'recherche'].includes(s);
   $('ticket').hidden = $('copier').hidden = net.on || !wait; $('lecode').textContent = net.code; $('places').hidden = !net.on;
-  $('p-moi').textContent = !eq() ? 'Toi' : net.poste ? 'Toi, devant' : 'Toi, derrière'; $('p-ami').textContent = !eq() ? 'Ton ami' : net.poste ? 'Ami, derrière' : 'Ami, devant';
+  $('p-moi').textContent = !eq() ? 'Toi' : net.poste ? 'Toi, devant' : 'Toi, derrière'; $('p-ami').textContent = !eq() ? nomAmi() : net.poste ? 'Ami, derrière' : 'Ami, devant';
   if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : net.apprend ? 'Découvre les gestes' : match.state === 'over' ? 'Pas encore prêt' : 'Pas encore prêt') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
   $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (match.state === 'idle' ? `${eq() ? `Vous jouez ensemble contre ${foe()}. Tu es ${net.poste ? 'devant, avec les demis et les avants' : 'derrière, avec le gardien et les arrières'}.` : `Tu joues les ${net.host ? 'rouges' : 'bleus'}.`} ${abrege()} La partie démarre quand vous êtes prêts tous les deux.` : '')
     : s === 'ouverture' ? 'On prépare la table…' : wait ? net.note || 'Garde cette page ouverte. Dès qu’il arrive, tu pourras lancer la partie.' : s === 'recherche' ? `On cherche la table ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami a quitté la table.' : '';
 }
 let nouvelle = 0;
+Id.champs($('identite'), () => { if (net.on) net.tell(Id.dire()); });
 $('b-micro').onclick = $('micro').onclick = () => { snd.init(); voix.toggle(); };
 $('maj').onclick = () => { const h = net.oldCode ? '#' + net.oldCode : location.hash; location.replace(location.pathname + '?v=' + (nouvelle || Date.now()) + h); };
 // une version plus récente est-elle en ligne ?
