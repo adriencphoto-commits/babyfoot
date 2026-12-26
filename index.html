@@ -108,9 +108,9 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
   <section data-v="regles" id="regles"></section>
   <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
-  <section data-v="accueil" style="opacity:.65;font-size:13px">Sons : elevenlabs.io</section>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
   <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <section data-v="accueil" style="text-align:center;margin:0"><a class="lien" href="credits.html" style="display:inline-block;font-size:15px">Crédits</a></section>
 </main>
 <div id="jeu"><div><div id="marque"><span class="eq"><em id="moi2">Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="passer" type="button" hidden>Passer</button><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
 <div id="consigne" hidden><div><b id="c-nom"></b><span id="c-points"></span></div><p id="c-but"></p><p id="c-aide"></p></div>
@@ -1440,7 +1440,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612261543' || 1, KEEP = 180000;
+const VERSION = +'202612261550' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
