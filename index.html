@@ -246,8 +246,10 @@ class Sim {
     for (const r of this.rods) { r.pts = r.ts; r.ptth = r.cth; }
   }
   /* À appeler quand une main saisit une barre, pour éviter un à-coup. */
-  grab(r) { r.held = true; r.ts = r.pts = r.s; r.tth = r.ptth = r.th; }
+  grab(r) { r.held = true; r.haut = 0; r.ts = r.pts = r.s; r.tth = r.ptth = r.th; }
   release(r) { r.held = false; r.th = Math.atan2(Math.sin(r.th), Math.cos(r.th)); r.tth = r.ptth = r.th; }
+  // barre lâchée joueurs en l'air : elle y reste, la balle passe dessous. Vrai si elle tient.
+  parque(r) { this.release(r); const a = Math.abs(r.th); r.haut = a > 1.4 && Math.abs(r.w) < 12 ? Math.sign(r.th) * clamp(a, 1.8, Math.PI) : 0; return !!r.haut; }
 
   rodForces(r, f) {
     const h = PHY.dt;
@@ -264,7 +266,8 @@ class Sim {
     } else {
       // Barre lâchée : les pieds pèsent, la barre revient à la verticale
       r.push = 0;
-      r.w += h * (-90 * Math.sin(r.th) - 7 * r.w);
+      if (r.haut) r.w += h * (160 * Math.sin(r.haut - r.th) - 22 * r.w); // relevée : elle garde sa position
+      else r.w += h * (-90 * Math.sin(r.th) - 7 * r.w);
       r.vs -= Math.sign(r.vs) * Math.min(Math.abs(r.vs), h * 6);
     }
   }
@@ -484,7 +487,7 @@ class Match {
     this.score = [0, 0]; this.state = 'idle'; this.t = 0; this.server = 0; this.inGoal = null; this.pend = this.n = 0; // points en suspens, balles jouées
     this.on = () => {}; this.dead = 0; this.stats = { gamelle: 0, demi: 0, dead: 0, out: 0 };
   }
-  start() { this.score = [0, 0]; this.pend = this.n = 0; this.server = Math.random() < 0.5 ? 0 : 1; this.serve(); this.on('start'); }
+  start() { this.score = [0, 0]; this.pend = this.n = 0; for (const r of this.sim.rods) r.haut = 0; this.server = Math.random() < 0.5 ? 0 : 1; this.serve(); this.on('start'); }
   stop() { this.state = 'idle'; this.sim.ball.on = false; this.sim.chute = this.sim.wait = null; }
   // la balle est posée aux pieds du demi centre qui engage, bien visible, puis libérée au signal
   place(team) { const s = this.sim; s.ball.on = false; s.chute = null; s.wait = { x: (team === 0 ? -1 : 1) * 0.030, z: 0, t: 0, team }; }
@@ -1444,7 +1447,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612262029' || 1, KEEP = 180000;
+const VERSION = +'202612262139' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -2095,7 +2098,7 @@ function V(x, y, z) { return BABYLON.Vector3.TransformCoordinates(new BABYLON.Ve
 /* ---------- entraînement et guide ---------- */
 let vuGuide = false; try { vuGuide = localStorage.getItem('babyfoot-guide') === '1'; } catch (e) { }
 let geste = 'arret';
-function debutAtelier() { apply(); snd.init(); replay.stop(); if (!net.on) { demoBot.letGo(); bot.letGo(); match.stop(); } over = null; msg = null; hidePanel(); flat.pair = -1; eveil(true); state = 'jeu'; }
+function debutAtelier() { apply(); for (const r of mine) r.haut = 0; snd.init(); replay.stop(); if (!net.on) { demoBot.letGo(); bot.letGo(); match.stop(); } over = null; msg = null; hidePanel(); flat.pair = -1; eveil(true); state = 'jeu'; }
 function entrainer(k) { geste = k; debutAtelier(); atelier.start(k, xrOn); drawDom(); boardDirty = true; }
 function guide(then) {
   debutAtelier(); atelier.teach(xrOn, () => { vuGuide = true; try { localStorage.setItem('babyfoot-guide', '1'); } catch (e) { } letGoAll(); if (net.on) net.tell({ k: 'guide', v: false }); then(); });
@@ -2168,7 +2171,7 @@ function toTable(h, out) {
   out.x = c * dx - s * dz; out.z = s * dx + c * dz; out.y = h.p.y - r.position.y - FIELD_H;
   _qi.set(0, Math.sin(-a / 2), 0, Math.cos(-a / 2)); _qi.multiplyToRef(h.q, _q); out.q = _q; return out;
 }
-function drop(h) { if (h.rod) { sim.release(h.rod); h.rod = null; } h.halo.isVisible = false; }
+function drop(h) { if (h.rod) { if (sim.parque(h.rod)) { pulse(h, 0.5, 22); setTimeout(() => pulse(h, 0.35, 16), 90); } else pulse(h, 0.15, 10); h.rod = null; } h.halo.isVisible = false; }
 // tremblement de la main et du suivi : filtré quand on va doucement, transparent quand on va vite
 const lisse = (f, x, dt, bas, pente) => { if (f.x === undefined) { f.x = f.r = x; f.v = 0; return x; } const lp = (o, n, c) => o + (n - o) * (1 - Math.exp(-6.283 * c * dt)); f.v = lp(f.v, (x - f.r) / dt, 6); f.r = x; return f.x = lp(f.x, x, bas + pente * Math.abs(f.v)); };
 const lp = {}, qc = new BABYLON.Quaternion(), qr = new BABYLON.Quaternion();
@@ -2186,7 +2189,7 @@ function hold(h, dt) {
   if (!h.rod && best && best !== h.near) pulse(h, 0.12, 8);
   h.near = best;
   const want = cfg.hold === 'tenir' ? h.sq : (h.sqDown ? !h.rod : !!h.rod);
-  if (h.rod && !want) { drop(h); pulse(h, 0.15, 10); }
+  if (h.rod && !want) { drop(h); }
   else if (!h.rod && want && best && (h.sqDown || h.sq)) {
     h.rod = best; sim.grab(best); h.z0 = l.z - best.s; h.q0.copyFrom(l.q); h.tw = 0; h.fz = {}; h.ft = {}; h.th0 = best.th; pulse(h, 0.45, 18);
   }
