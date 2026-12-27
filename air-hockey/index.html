@@ -691,7 +691,7 @@ class SonHockey extends Sound {
 }
 
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612271019' || 1, KEEP = 180000;
+const VERSION = +'202612271038' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-airhockey-v1-', PK = 52;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
@@ -1601,6 +1601,12 @@ function measure() { const l = lag(), q = l < 45 ? 0 : l < 110 ? 1 : 2; $('mesur
 /* ============================================================
    BOUCLE
    ============================================================ */
+// Vibration d'impact : un seul coup par choc, le plus fort. Les petits contacts qui suivent ne le coupent pas.
+const impact = { fin: 0, v: 0 };
+function choc(v, now) {
+  if (v < 0.12 || now < impact.fin && v < impact.v * 1.3) return; const f = clamp(v / 4, 0, 1), ms = Math.round(40 + 25 * f); impact.v = v; impact.fin = now + ms + 30;
+  if (cfg.vibre) for (const h of hands) if (h.mal) pulse(h, 0.30 + 0.45 * Math.sqrt(f), ms); vibre(Math.round(18 + 27 * f));
+}
 let shownScore = '', demoT = 0, lastT = performance.now(), xr = null, needPlace = 0;
 const fige = dt => { const on = sim.puck.on; sim.puck.on = false; for (const m of sim.mal) { m.tx = m.x; m.tz = m.z; } sim.step(dt); sim.puck.on = on; };
 function update(now) {
@@ -1622,7 +1628,7 @@ function update(now) {
   else fige(dt);
 
   const quiet = state === 'accueil' || !!film, p = sim.puck;
-  for (const e of sim.events) { if (quiet) break; if (e.k !== 'but') snd.hit(e.k, e.v, V(e.x, 0, e.z)); if (e.k === 'frappe' && e.team === 0) { if (e.v > 0.8) vibre(Math.min(20, 5 + e.v * 3)); if (cfg.vibre) for (const h of hands) if (h.mal) pulse(h, 0.18 + e.v * 0.16, 10 + Math.min(35, e.v * 7)); } } sim.events.length = 0;
+  let coup = 0; for (const e of sim.events) { if (quiet) break; if (e.k !== 'but') snd.hit(e.k, e.v, V(e.x, 0, e.z)); if (e.k === 'frappe' && e.team === 0) coup = Math.max(coup, e.v); } sim.events.length = 0; if (coup) choc(coup, now);
   if (snd.ctx) { snd.frame(quiet || !p.on || state !== 'jeu' ? 0 : Math.hypot(p.vx, p.vz) * 0.42, true, V(p.x, 0, p.z), 0, V(0, 0, 0)); snd.souffle(state === 'jeu', V(0, -0.2, 0)); }
   amb.frame(dt, cfg.ambiance && cfg.sound && (xrOn || state === 'jeu' || state === 'menu' && !!snd.ctx));
   table.sync(film); table.setScore(match.score, 1 - Math.exp(-dt * 7)); avatar.update(net, dt, xrOn || innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
