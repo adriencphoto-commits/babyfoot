@@ -547,7 +547,7 @@ function buildTable(scene, sim) {
 
 class Sound {
   constructor() { this.on = true; this.last = {}; this.e = {}; }
-  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
+  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -688,7 +688,7 @@ class SonHockey extends Sound {
 }
 
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612270820' || 1, KEEP = 180000;
+const VERSION = +'202612270839' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-airhockey-v1-', PK = 52;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 

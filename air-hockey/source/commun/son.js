@@ -1,6 +1,6 @@
 class Sound {
   constructor() { this.on = true; this.last = {}; this.e = {}; }
-  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
+  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
