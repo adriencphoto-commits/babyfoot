@@ -1,6 +1,6 @@
 class Sound {
   constructor() { this.on = true; this.last = {}; this.e = {}; }
-  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne', 'hockey-perdu', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
+  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne', 'hockey-gagne2', 'hockey-perdu', 'hockey-perdu2', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -64,7 +64,7 @@ class Sound {
     else if (kind === 'tir') { this.tone(o, 105, 0.7, 0.6, 'sine', 38); this.burst(o, 700, 0.6, 0.12, 0.45); }
     else { this.tone(o, 82, 1.3, 0.7, 'sine', 30); for (const [f, a] of [[196, 0.16], [294, 0.11], [392, 0.08]]) this.tone(o, f, 1.5, a, 'triangle'); }
   }
-  jingle(win) { if (!this.ctx || !this.on || this.jouer(win ? 'hockey-gagne' : 'hockey-perdu', this.out, 0.8)) return; (win ? [392, 494, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => setTimeout(() => this.tone(this.out, f, 0.35, 0.16, 'triangle'), i * 130)); }
+  jingle(win) { if (!this.ctx || !this.on || this.jouer(Verdict.musique(this, win ? 'hockey-gagne' : 'hockey-perdu'), this.out, 0.8)) return; (win ? [392, 494, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => setTimeout(() => this.tone(this.out, f, 0.35, 0.16, 'triangle'), i * 130)); }
   tick(hi) { if (this.ctx && this.on) this.tone(this.out, hi ? 1320 : 880, 0.06, 0.08, 'triangle'); }
   frame(speed, onFloor, pos, slide, spos) {
     if (!this.ctx) return; const t = this.ctx.currentTime, on = this.on ? 1 : 0;
