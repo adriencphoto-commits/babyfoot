@@ -63,6 +63,7 @@ fieldset button{padding:6px 2px;font-size:15.5px}
 #c-points{display:flex;gap:5px}#c-points i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--creme);opacity:.55}#c-points .ok{background:var(--laiton);border-color:var(--laiton);opacity:1}#c-points .non{background:var(--rouge);border-color:#e0776e;opacity:1}#c-points .ici{opacity:1}
 .exo #annonce{top:auto;bottom:calc(90px + env(safe-area-inset-bottom))}.exo #aide,[data-etat=menu] #annonce{display:none!important}#jeu #passer{width:auto;padding:0 16px}
 .go{position:sticky;bottom:0;background:var(--vert);z-index:1;padding:4px 0}
+#menu .identite input{font:inherit;color:var(--creme);background:var(--vert2);border:1.5px solid var(--doux);border-radius:6px;min-height:46px;padding:8px 12px}#menu .identite input::placeholder{color:var(--doux);opacity:.7}
 /* en jeu */
 #jeu{position:fixed;inset:0 0 auto;display:none;justify-content:space-between;align-items:start;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));pointer-events:none;z-index:2}
 #jeu button{pointer-events:auto;background:var(--vert);width:46px;padding:0;display:grid;place-items:center}#jeu svg{width:18px;height:18px}
@@ -79,7 +80,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--nuit);color:var(--creme);z-index:9;font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif}
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:84dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
 @media(orientation:portrait){#consigne{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}.exo #annonce{top:calc(76px + env(safe-area-inset-top));bottom:auto}}
-@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(3,1fr);gap:7px}.cartes button{padding:7px 9px;min-height:42px}.cartes b{font-size:18px;margin:0}#habitues span,#tete p,#note,#recap{display:none}.modes{grid-template-columns:1fr 1fr}.modes button{padding:8px 12px}.modes b{font-size:21px}.modes span{font-size:14px}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
+@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:7px}.cartes button{padding:7px 9px;min-height:42px}.cartes b{font-size:18px;margin:0}#habitues span,#tete p,#note,#recap{display:none}.modes{grid-template-columns:1fr 1fr}.modes button{padding:8px 12px}.modes b{font-size:21px}.modes span{font-size:14px}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -108,7 +109,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 { const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Babyfoot</h1><p id="sous"></p></header>
-  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>six adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, l’un contre l’autre ou ensemble</span></button><button id="v-tournoi" type="button"><b>Tournoi</b><span id="m-tournoi"></span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>les gestes, un par un</span></button><p id="note"></p></section>
+  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>quatre adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, l’un contre l’autre ou ensemble</span></button><button id="v-tournoi" type="button"><b>Tournoi</b><span id="m-tournoi"></span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>les gestes, un par un</span></button><p id="note"></p></section>
   <section data-v="tournoi"><p id="t-texte"></p><div id="t-arbre"></div><div id="t-niveau"></div><p id="t-titres"></p><button id="t-neuf" class="lien" type="button">Recommencer un tournoi</button></section>
   <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
   <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
@@ -130,7 +131,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
   <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="relire" class="lien" type="button">Revoir le guide</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter la partie</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
   <section data-v="accueil" style="display:flex;justify-content:space-between;margin:0"><a class="lien" href="air-hockey/index.html" style="display:inline-block;font-size:15px">Passer à l’air hockey</a><a class="lien" href="credits.html" style="display:inline-block;font-size:15px">Crédits</a></section>
 </main>
 <div id="jeu"><div><div id="marque"><span class="eq"><em id="moi2">Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="passer" type="button" hidden>Passer</button><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
@@ -605,8 +606,8 @@ const STYLES = {
   gege: { name: 'Gégé', on: L => ({ kick: L.kick * 1.3, tap: L.tap * 0.15, think: L.think * 0.45, noise: L.noise * 1.5, trap: L.trap * 0.75, jit: L.jit * 1.3, pass: 0, feint: 0 }) },          // le bourrin : il arme et il tire, de partout
   mado: { name: 'Mado', on: L => ({ lat: L.lat * 0.82, slide: L.slide * 1.12, jit: L.jit * 0.45, trap: Math.min(1, L.trap * 1.3), read: Math.min(1, L.read * 1.2), think: L.think * 1.5, kick: L.kick * 0.85, pass: 0.35, feint: 0 }) }, // la muraille : elle attend l'erreur
   lulu: { name: 'Lulu', on: L => ({ read: Math.min(1, L.read * 1.25), trap: Math.min(1, L.trap * 1.15), think: L.think * 0.8, kick: L.kick * 1.08, pass: 0.5, feint: 0.15 }) },                       // la patronne : elle connaît tous les coups
-  adrien: { name: 'Bro Adrien', on: L => ({ lat: L.lat * 0.9, slide: L.slide * 1.15, tap: Math.min(1, L.tap * 1.2 + 0.2), think: L.think * 0.6, kick: L.kick * 1.15, noise: L.noise * 0.9, pass: 0.65, feint: 0.4 }) }, // l'attaquant : vif, feintes et frappes
-  andrea: { name: 'Bro Andrea', on: L => ({ lat: L.lat * 0.85, slide: L.slide * 1.1, jit: L.jit * 0.55, trap: Math.min(1, L.trap * 1.25), read: Math.min(1, L.read * 1.25), think: L.think * 1.1, kick: L.kick * 1.05, pass: 0.8, feint: 0.1 }) }, // le défenseur : il lit le jeu et relance
+  raymond: { name: 'Raymond', on: L => ({ lat: L.lat * 0.9, slide: L.slide * 1.15, tap: Math.min(1, L.tap * 1.2 + 0.2), think: L.think * 0.6, kick: L.kick * 1.15, noise: L.noise * 0.9, pass: 0.65, feint: 0.4 }) }, // croisé au tournoi seulement : vif, feintes et frappes
+  josette: { name: 'Josette', on: L => ({ lat: L.lat * 0.85, slide: L.slide * 1.1, jit: L.jit * 0.55, trap: Math.min(1, L.trap * 1.25), read: Math.min(1, L.read * 1.25), think: L.think * 1.1, kick: L.kick * 1.05, pass: 0.8, feint: 0.1 }) }, // croisée au tournoi seulement : elle lit le jeu et relance
   nino: { name: 'Nino', on: L => ({ tap: Math.min(1, L.tap * 1.3 + 0.25), noise: L.noise * 0.75, think: L.think * 0.85, kick: L.kick * 0.95, jit: L.jit * 1.15, pass: 0.95, feint: 0.55 }) },    // le technicien : passes, feintes, tirs en coin
 };
 class Bot {
@@ -1469,7 +1470,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612271031' || 1, KEEP = 180000;
+const VERSION = +'202612271955' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -1499,7 +1500,7 @@ class Net {
     this.sim = sim; this.match = match; this.on = false; this.host = false; this.status = ''; this.code = '';
     this.nous = sim.rods.filter(r => r.team === 0).sort((a, b) => a.x - b.x);   // gardien, arrières, demis, avants
     this.eux = sim.rods.filter(r => r.team === 1).sort((a, b) => b.x - a.x);
-    this.equipe = false; this.devant = true; this.paire = 'leblond'; this.camps(); // devant : l'hôte tient demis et avants
+    this.equipe = false; this.devant = true; this.paire = 'mado'; this.camps(); // devant : l'hôte tient demis et avants
     this.onChange = () => { }; this.onEvent = () => { }; this.onVoice = () => { }; this.cut = 0; this.note = ''; this.jeton = ''; this.old = false; this.resume = null; this.hist = []; this.reset();
     this.av = { head: null, hands: [{ k: 0 }, { k: 0 }] };
   }
@@ -1952,17 +1953,17 @@ class Atelier {
 
 /* ============================================================
    TOURNOI : huit joueurs, élimination directe. Les autres
-   matchs sont tirés au sort, avec un avantage aux Leblond.
+   matchs sont tirés au sort.
    ============================================================ */
 const TOURS = ['Quart de finale', 'Demi-finale', 'Finale'], NIVEAUX = [[0, 0, 1], [1, 1, 2], [2, 2, 3]], CIBLES = [5, 5, 7];
-const COTE = { neutre: 1, gege: 1.1, mado: 1.1, nino: 1.2, lulu: 1.5, adrien: 6, andrea: 6 };
+const COTE = { neutre: 1, gege: 1.1, mado: 1.1, nino: 1.2, lulu: 1.5, raymond: 1.4, josette: 1.4 };
 class Tournoi {
   constructor() { this.on = false; this.titres = 0; this.d = null; try { const s = JSON.parse(localStorage.getItem('babyfoot-tournoi') || 'null'); if (s && s.v === 1) { this.titres = s.titres | 0; this.d = this.sain(s.d) ? s.d : null; } } catch (e) { } }
   sain(d) { return !!d && Array.isArray(d.arbre) && d.arbre[0].length === 8 && d.arbre.flat().every(n => n === 'toi' || n in COTE) && d.tour >= 0 && d.tour < 3 && !!NIVEAUX[d.base]; }
   save() { try { localStorage.setItem('babyfoot-tournoi', JSON.stringify({ v: 1, titres: this.titres, d: this.d })); } catch (e) { } }
-  tirage(base) { // les deux frères sont dans des moitiés opposées : on peut les croiser tous les deux
-    const mel = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]), [b1, b2] = mel(['adrien', 'andrea']), r = mel(['neutre', 'gege', 'mado', 'nino', 'lulu']);
-    this.d = { base, tour: 0, fini: '', arbre: [['toi', r[0], b1, r[1], b2, r[2], r[3], r[4]]], scores: [] }; this.save();
+  tirage(base) {
+    const mel = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]), r = mel(['neutre', 'gege', 'mado', 'nino', 'lulu', 'raymond', 'josette']);
+    this.d = { base, tour: 0, fini: '', arbre: [['toi', ...r]], scores: [] }; this.save();
   }
   get adversaire() { const a = this.d.arbre[this.d.tour]; return a[a.indexOf('toi') ^ 1]; }
   get niveau() { return NIVEAUX[this.d.base][this.d.tour]; }
@@ -1991,7 +1992,7 @@ class Tournoi {
 const OUI = d => [[true, 'Oui', d], [false, 'Non', d]];
 const OPTIONS = [ // valeur, nom, ce que ça change
   { k: 'level', label: 'Niveau', v: [[0, 'Débutant', 'Il réagit lentement et vise mal.'], [1, 'Habitué', 'Il joue correctement, avec des erreurs.'], [2, 'Patron', 'Il est rapide et précis.'], [3, 'Champion', 'Il ne laisse presque rien passer.']] },
-  { k: 'style', label: 'Adversaire', v: [['neutre', 'Marcel', 'joue un peu de tout'], ['gege', 'Gégé', 'tire de partout'], ['mado', 'Mado', 'défend et attend'], ['nino', 'Nino', 'passes et feintes'], ['adrien', 'Bro Adrien', 'attaque et feinte'], ['andrea', 'Bro Andrea', 'lit le jeu, relance']] },
+  { k: 'style', label: 'Adversaire', v: [['neutre', 'Marcel', 'joue un peu de tout'], ['gege', 'Gégé', 'tire de partout'], ['mado', 'Mado', 'défend et attend'], ['nino', 'Nino', 'passes et feintes']] },
   { k: 'assist', label: 'Contrôle de balle', v: [[1, 'Assisté', 'La balle reste facilement au pied. Bien pour débuter.'], [0.5, 'Équilibré', 'Une aide légère pour garder la balle.'], [0, 'Simulation', 'Aucune aide, comme au bistrot.']] },
   { k: 'allure', label: 'Vitesse de balle', v: [['posee', 'Posée', 'Des tirs nettement moins rapides.'], ['normale', 'Normale', 'Le rythme conseillé.'], ['vive', 'Vive', 'Des tirs très rapides.']] },
   { k: 'gain', label: 'Rotation du poignet', v: [[1, '×1', 'Tes joueurs tournent exactement comme ton poignet.'], [1.25, '×1,25', 'Tes joueurs tournent un peu plus que ton poignet.'], [1.5, '×1,5', 'Tes joueurs tournent une fois et demie plus que ton poignet.'], [2, '×2', 'Tes joueurs tournent deux fois plus que ton poignet.']], casque: true },
@@ -2004,7 +2005,7 @@ const OPTIONS = [ // valeur, nom, ce que ça change
 ];
 const GROUPES = [['Jeu', ['assist', 'allure', 'gain', 'hold']], ['Son', ['sound', 'ambiance', 'ecoute']], ['Image', ['replay', 'gfx']]];
 const FORMULES = [[false, 'L’un contre l’autre', 'chacun son côté'], [true, 'Ensemble', 'à 2 contre 2 bots']];
-const PAIRES = { leblond: { nom: 'Les Leblond', b: ['andrea', 'adrien'], v: 'Les Leblond' }, mado: { nom: 'Mado et Gégé', b: ['mado', 'gege'], v: 'Mado, Gégé' }, lulu: { nom: 'Lulu et Nino', b: ['lulu', 'nino'], v: 'Lulu, Nino' } }; // derrière, devant
+const PAIRES = { mado: { nom: 'Mado et Gégé', b: ['mado', 'gege'], v: 'Mado, Gégé' }, lulu: { nom: 'Lulu et Nino', b: ['lulu', 'nino'], v: 'Lulu, Nino' } }; // derrière, devant
 const PERMIS = [['oui', 'Permise', 'Elle compte.'], ['non', 'Refusée', 'Elle ne compte pas.']];
 const LOIS = [ // règles du match, avec ce que fait chaque choix
   { k: 'target', label: 'Match en', v: [[10, '10 buts', 'Le premier à dix gagne.'], [7, '7 buts', 'Le premier à sept gagne.'], [5, '5 buts', 'Le premier à cinq gagne.'], ['balles', '11 balles', 'On joue onze balles. À égalité, le dernier buteur gagne.']] },
@@ -2023,7 +2024,7 @@ const JEUX = { // règles toutes prêtes
   compet: ['Compétition', { target: 5, demi: 'simple', gamelle: 'plus', roulette: 'non' }, 'en 5, la gamelle vaut un but, pas de roulette'],
 };
 const jeuDe = k => ({ ...Object.fromEntries(Object.entries(REGLES).map(([q, v]) => [q, v[0]])), ...JEUX[k][1] });
-const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', ...jeuDe('base'), replay: true, gfx: 'auto', sound: true, ecoute: true, ambiance: true, equipe: false, paire: 'leblond' };
+const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', ...jeuDe('base'), replay: true, gfx: 'auto', sound: true, ecoute: true, ambiance: true, equipe: false, paire: 'mado' };
 try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of [...OPTIONS, ...LOIS]) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; cfg.equipe = !!s.equipe; if (s.paire in PAIRES) cfg.paire = s.paire; } catch (e) { }
 
 const $ = id => document.getElementById(id);
@@ -2050,7 +2051,7 @@ let state = 'accueil', xrOn = false, msg = null, over = null;
 /* ---------- réglages ---------- */
 const adv = () => tournoi.on ? tournoi.adv : cfg.style;
 const eq = () => net.on && net.equipe; // deux joueurs du même côté, contre deux bots
-const paire = () => PAIRES[net.paire] || PAIRES.leblond;
+const paire = () => PAIRES[net.paire] || PAIRES.mado;
 const aMoi = r => !eq() || atelier.on || net.mine.includes(r);
 function apply() {
   bot.setLevel(tournoi.on ? tournoi.niv : cfg.level, adv()); if (eq()) duoBots.forEach((b, i) => b.setLevel(cfg.level, paire().b[i])); sim.assist[0] = cfg.assist; snd.on = cfg.sound; voix.setHear(cfg.ecoute);
@@ -2132,8 +2133,6 @@ const Verdict = {
     mado: [{ normal: ['Bien joué, petit', 'Tu as bien appris', 'Je te la laisse'], serre: ['Un cheveu, mon petit', 'Tu m’as fait peur'], large: ['Eh bien, tu as mangé quoi ?', 'Je vais nettoyer mes lunettes'], remonte: ['Tu ne lâches rien, c’est bien', 'J’ai compté trop vite'] }, { normal: ['Rien ne presse, tu vois', 'La patience, mon petit', 'Encore une ?'], serre: ['C’était moins une', 'Tu te rapproches, petit'], large: ['Va boire un peu d’eau', 'Je t’attendais là'], remonte: ['Le match dure jusqu’à la fin', 'Tu vois, rien n’est joué'] }],
     nino: [{ normal: ['Pas mal du tout', 'Je note', 'La prochaine est pour moi'], serre: ['Un détail, ça se joue à un détail', 'J’avais tout calculé. Presque'], large: ['Je faisais un test', 'On ne le raconte à personne'], remonte: ['Je t’ai cru fini', 'Joli retour, je dois dire'] }, { normal: ['Tout en finesse', 'Joli, non ?', 'Comme prévu'], serre: ['Je voulais du suspense', 'J’ai tremblé, un peu'], large: ['Tu regardais où ?', 'Je peux jouer les yeux fermés'], remonte: ['C’était un piège', 'Je te laissais prendre confiance'] }],
     lulu: [{ normal: ['Profite, c’est offert', 'Oh, on se réveille', 'Bon, celle-là est pour toi'], serre: ['Ça, je le mets sur ta note', 'À un verre près'], large: ['Et moi qui te croyais client', 'Je retourne à mon comptoir'], remonte: ['J’ai eu le dos tourné une minute', 'Je servais, ça compte pas'] }, { normal: ['C’est ma table, chéri', 'Je te la mets sur ta note ?', 'Suivant !'], serre: ['T’as failli boire gratis', 'J’ai failli lâcher mon torchon'], large: ['Va t’asseoir, je t’apporte un verre', 'Je ferme, là, non ?'], remonte: ['Le dernier service, c’est moi', 'On ne vend pas la peau de Lulu'] }],
-    adrien: [{ normal: ['J’ai pas bu mon café, ça compte pas', 'On se cale un call après la réu ?', 'Je prends l’action de m’entraîner'], serre: ['À un pixel près', 'C’est la latence'], large: ['Je vais couper ma caméra', 'On va dire que c’était une bêta'], remonte: ['J’avais déjà écrit le compte rendu', 'Régression en production'] }, { normal: ['Formé à la Villette', 'Je m’entraîne en VR, moi', 'À date, je domine'], serre: ['Livré juste avant la deadline', 'C’était dans le planning'], large: ['Je t’envoie le replay ?', 'Un café, et je recommence'], remonte: ['J’ai corrigé le bug à la mi-temps', 'Version deux, tout de suite mieux'] }],
-    andrea: [{ normal: ['Digne d’un bon nanar', 'Attends, je finis mon café', 'Mal écrit, cette fin'], serre: ['Quel scénario, quand même', 'Coupé au montage'], large: ['Je demande un remake', 'Plus long que le Seigneur des Anneaux, ce match'], remonte: ['Le méchant revient toujours', 'Je ne l’avais pas vu venir, ce rebondissement'] }, { normal: ['Mieux écrit qu’un nanar', 'La Villette, école de la vie', 'Générique !'], serre: ['Du grand cinéma', 'J’ai gardé le suspense'], large: ['Un court métrage, ce match', 'Tu étais figurant ?'], remonte: ['Le retour du héros', 'Tout est dans le dernier acte'] }],
   },
   // la réaction autour de la table : [son, volume, vitesse], plusieurs possibles
   SALLE: [
@@ -2169,15 +2168,13 @@ const Verdict = {
 const nomDe = k => STYLES[k] ? STYLES[k].name : 'Bot';
 const who = () => eq() ? paire().nom : net.on ? (net.autre && net.autre.nom) || 'Ami' : nomDe(adv());
 const foe = () => eq() ? paire().nom.replace(/^Les /, 'les ') : net.on ? nomAmi(1) : nomDe(adv());
-const deLui = () => ('de ' + foe()).replace('de les ', 'des ').replace('de Andrea', 'd’Andrea');
+const deLui = () => ('de ' + foe()).replace('de les ', 'des ');
 const moi = () => eq() ? 'vous' : 'toi', Moi = () => eq() ? 'Vous' : 'Toi';
 const QUIPS = { // [il marque, il encaisse]
   gege: [['Et paf !', 'Ça, c’est du babyfoot !', 'T’as rien vu, hein ?'], ['Mouais, un coup de bol', 'Attends que je m’échauffe', 'La balle était molle']],
   mado: [['La patience, mon petit', 'Je t’attendais là', 'Encore une ?'], ['Tiens, un trou', 'Tu ne l’auras pas deux fois', 'Bien joué, petit']],
   nino: [['Tu regardais où ?', 'Tout en finesse', 'Joli, non ?'], ['Pas mal', 'Je note', 'La prochaine est pour moi']],
   lulu: [['C’est ma table, chéri', 'Et un but, un !', 'Je te la mets sur ta note ?'], ['Profite, c’est offert', 'Oh, on se réveille', 'Attends que je pose mon torchon']],
-  adrien: [['Je m’entraîne en VR, moi', 'Formé à la Villette', 'Un café, et je recommence'], ['On se cale un call après la réu ?', 'À date, je domine encore', 'J’ai pas bu mon café, ça compte pas']],
-  andrea: [['Je l’ai vu venir', 'Mieux écrit qu’un nanar', 'La Villette, école de la vie'], ['Digne d’un bon nanar', 'Plus long que le Seigneur des Anneaux, ton tir', 'Attends, je finis mon café']],
 };
 const quip = me => { if (net.on && !eq()) return ''; const k = eq() ? paire().b[Math.random() < 0.5 ? 0 : 1] : adv(), q = QUIPS[k]; if (!q || Math.random() < 0.3) return ''; const l = q[me ? 1 : 0]; return `${nomDe(k)} : « ${l[Math.floor(Math.random() * l.length)]} »`; };
 function V(x, y, z) { return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(x, y, z), table.top.getWorldMatrix()); }
@@ -2427,10 +2424,10 @@ function drawMenu() {
   const aide = (defaut, y) => { const h = P.btn.find(b => b.d && hands.some(o => o.hot && o.hot.id === b.id)); wrap(g, (h ? h.d : defaut).replace(/^./, c => c.toUpperCase()), M, y, W, 32, 40, h ? COL.mint : EMAIL.doux); }; // ce que fait le choix visé
   const ligne = (nom, v, on, fn, y, h, x0 = 400, dd = q => q[2]) => { text(g, nom, M, y + h / 2, 32, 400, EMAIL.creme); const n = v.length, bw = (P.pw - M - x0 - (n - 1) * 12) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 12), y, bw, h, q[1], on(q[0]), () => fn(q[0]), false, '', dd(q))); };
   const action = (t, fn) => button(P, M, 684, W, 108, t, false, fn, true);
-  const barre = () => { const ouvre = p => () => { depuis = page; vers(p); }, L = [...(net.on ? [[voix.mic ? 'Couper le micro' : 'Ouvrir le micro', () => voix.toggle()]] : []), ['Préférences', ouvre('reglages')], ['Règles du jeu', ouvre('regles')], ['Déplacer la table', () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter l’AR', () => xr.baseExperience.exitXRAsync()]], w = (W - (L.length - 1) * 12) / L.length; L.forEach(([t, f], i) => button(P, M + i * (w + 12), 846, w, 68, t, false, f)); };
+  const barre = () => { const ouvre = p => () => { depuis = page; vers(p); }, L = [...(net.on ? [[voix.mic ? 'Couper le micro' : 'Ouvrir le micro', () => voix.toggle()]] : []), ['Réglages', ouvre('reglages')], ['Règles du jeu', ouvre('regles')], ['Déplacer la table', () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter l’AR', () => xr.baseExperience.exitXRAsync()]], w = (W - (L.length - 1) * 12) / L.length; L.forEach(([t, f], i) => button(P, M + i * (w + 12), 846, w, 68, t, false, f)); };
   const fini = () => P.t.update();
   if (page === 'reglages') {
-    titre('Préférences', () => vers(depuis)); const l = options().filter(o => o.k !== 'level' && o.k !== 'style'), h = Math.min(78, 660 / l.length); l.forEach((o, i) => ligne(o.label, o.v, v => cfg[o.k] === v, v => setOpt(o.k, v), 166 + i * h, h - 16));
+    titre('Réglages', () => vers(depuis)); const l = options().filter(o => o.k !== 'level' && o.k !== 'style'), h = Math.min(78, 660 / l.length); l.forEach((o, i) => ligne(o.label, o.v, v => cfg[o.k] === v, v => setOpt(o.k, v), 166 + i * h, h - 16));
     aide('Vise un choix pour savoir ce qu’il change.', 862); if (perf.fps) text(g, `${perf.fps} images/s${net.on ? ', délai ' + lag() + ' ms' : ''}`, P.pw - M - 224, 98, 26, 400, EMAIL.doux, 'right'); return fini();
   }
   if (page === 'regles') {
@@ -2441,7 +2438,7 @@ function drawMenu() {
   if (page === 'tournoi' && !tournoi.on) {
     const d = tournoi.d, joue = d && !d.fini; titre('Tournoi', () => vers('accueil'));
     if (d) { const cw = W / 3; d.arbre.slice(0, 3).forEach((a, k) => a.forEach((n, i) => { const H = joue ? 500 : 400, h = H / a.length, b = joue ? 54 : 44, yy = 160 + i * h + h / 2 + (i % 2 ? -1 : 1) * Math.max(0, h / 2 - b / 2 - 2), sc = d.scores[k] && d.scores[k][i >> 1], moi = n === 'toi', perdu = sc && sc[i % 2] < sc[1 - i % 2]; rr(g, M + k * cw, yy - b / 2, cw - 26, b, 8); g.globalAlpha = perdu ? 0.45 : 1; g.fillStyle = EMAIL.vert2; g.fill(); if (moi) { g.lineWidth = 4; g.strokeStyle = COL.mint; g.stroke(); } const c = moi ? COL.mint : EMAIL.creme; text(g, moi ? 'Toi' : nomDe(n), M + k * cw + 16, yy + 2, 30, moi ? 600 : 400, c); if (sc) text(g, `${sc[i % 2]}`, M + (k + 1) * cw - 44, yy + 2, 30, 600, c, 'right'); g.globalAlpha = 1; })); }
-    else wrap(g, 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept. Les frères Leblond sont chacun dans une moitié du tableau.', M, 210, W, 40, 52, EMAIL.creme);
+    else wrap(g, 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept.', M, 210, W, 40, 52, EMAIL.creme);
     if (!joue) ligne('Difficulté', DIFFICULTES, b => b === tournoiBase, b => { tournoiBase = b; drawMenu(); drawDom(); }, 592, 66, 330);
     action(joue ? `Jouer ${MANCHES[d.tour]} contre ${nomDe(tournoi.adversaire)}` : d ? 'Commencer un nouveau tournoi' : 'Commencer le tournoi', () => { if (joue) return jouerTournoi(); tournoi.tirage(tournoiBase); drawMenu(); drawDom(); }); barre(); return fini();
   }
@@ -2460,11 +2457,11 @@ function drawMenu() {
   // choisir : d'abord comment jouer, puis contre qui
   if (libre && (page === 'accueil' || page === 'menu' && vue !== 'solo')) {
     page = 'accueil'; titre('Babyfoot'); text(g, 'Comment veux-tu jouer ?', M, 178, 38, 400, EMAIL.doux); const w = (W - 20) / 2, d = tournoi.d;
-    [['Contre un bot', 'six adversaires, quatre niveaux', () => vers('solo')], ['Tournoi', d && !d.fini ? `en cours, ${TOURS[d.tour].toLowerCase()}` : 'huit joueurs, trois tours', () => vers('tournoi')], ['Entraînement', 'cinq gestes à travailler', () => vers('ateliers')], ['À deux', 'retour à la page pour inviter un ami', () => { vue = 'duo'; xr.baseExperience.exitXRAsync(); }]].forEach((q, i) => button(P, M + (i % 2) * (w + 20), 226 + (i >> 1) * 214, w, 194, q[0], false, q[2], false, q[1]));
+    [['Contre un bot', 'quatre adversaires, quatre niveaux', () => vers('solo')], ['Tournoi', d && !d.fini ? `en cours, ${TOURS[d.tour].toLowerCase()}` : 'huit joueurs, trois tours', () => vers('tournoi')], ['Entraînement', 'cinq gestes à travailler', () => vers('ateliers')], ['À deux', 'retour à la page pour inviter un ami', () => { vue = 'duo'; xr.baseExperience.exitXRAsync(); }]].forEach((q, i) => button(P, M + (i % 2) * (w + 20), 226 + (i >> 1) * 214, w, 194, q[0], false, q[2], false, q[1]));
     if (memo.vu) text(g, 'La table a retrouvé sa place.', M, 700, 32, 400, EMAIL.doux); barre(); return fini();
   }
   if (libre) {
-    page = 'solo'; titre('Contre un bot', () => vers('accueil')); const o = opt('style'), bw = (W - 32) / 3; o.v.forEach((v, i) => button(P, M + (i % 3) * (bw + 16), 170 + (i / 3 | 0) * 146, bw, 128, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2]));
+    page = 'solo'; titre('Contre un bot', () => vers('accueil')); const o = opt('style'), bw = (W - 16) / 2; o.v.forEach((v, i) => button(P, M + (i % 2) * (bw + 16), 170 + (i / 2 | 0) * 146, bw, 128, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2]));
     ligne('Niveau', opt('level').v, v => cfg.level === v, v => setOpt('level', v), 482, 72, 250); aide(opt('level').v[cfg.level][2], 596); text(g, DUREE(), M, 640, 30, 400, EMAIL.doux); action(`Jouer contre ${who()}`, () => play(false)); barre(); return fini();
   }
   if (page === 'formule' && net.on && net.host) {
@@ -2493,7 +2490,7 @@ function drawMenu() {
     deux(places, partie); action('Je suis prêt', () => play(match.state !== 'idle'));
   } else {
     wrap(g, tournoi.on ? `Contre ${who()}, en ${tournoi.but}.` : `Contre ${who()}, niveau ${opt('level').v[cfg.level][1]}. ${DUREE()}`, M, y + 10, W, 38, 48, EMAIL.doux);
-    tournoi.on ? deux(['Quitter le match', voirTableau]) : deux(['Recommencer', () => play(false)], ['Changer d’adversaire', change]); action('Reprendre', () => play(true));
+    tournoi.on ? deux(['Quitter la partie', voirTableau]) : deux(['Recommencer', () => play(false)], ['Changer d’adversaire', change]); action('Reprendre', () => play(true));
   }
   barre(); fini();
 }
@@ -2634,10 +2631,10 @@ const casque = MenuCasque({
       infos: vif ? `${eq() ? 'Vous' : 'Toi'} ${S[0]}, ${eq() ? foe() : who()} ${S[1]}.${tournoi.on ? ' ' + tournoi.nom + ', en ' + tournoi.but + '.' : ''}${net.on ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : ex ? atelier.d.nom + '. ' + atelier.d.but : '',
       liste: [
         ...(libre && !tournoi.on ? [{ t: 'Recommencer', sur: { t: 'Recommencer ?', x: 'Le score repart à zéro.', oui: 'Oui, recommencer' }, f: () => play(false) }, { t: 'Changer d’adversaire', sur: { t: 'Changer d’adversaire ?', x: 'Le match en cours sera perdu.', oui: 'Oui, changer' }, f: () => { over = null; match.stop(); state = 'menu'; showPanel('menu'); vers('solo'); drawDom(); } }] : []),
-        libre && tournoi.on && { t: 'Voir le tableau', sur: { t: 'Quitter le match ?', x: 'Il sera à rejouer depuis le début.', oui: 'Oui, quitter' }, f: voirTableau },
+        libre && tournoi.on && { t: 'Voir le tableau', sur: { t: 'Quitter la partie ?', x: 'Il sera à rejouer depuis le début.', oui: 'Oui, quitter' }, f: voirTableau },
         ex && (atelier.guide ? { t: 'Passer le guide', f: () => { hidePanel(); state = 'jeu'; atelier.skip(); } } : { t: 'Recommencer', f: () => entrainer(atelier.k) }), ex && !atelier.guide && { t: 'Terminer l’exercice', f: finAtelier },
         net.on && { t: voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { voix.toggle(); return true; } }, net.on && eq() && { t: 'Échanger vos places', f: changerPlaces },
-        ...(placement ? [{ t: 'Remettre devant moi', f: () => { const y = table.root.position.y; placeFront(); table.root.position.y = y; } }] : state === 'menu' && !(ex && atelier.guide) ? [{ t: 'Déplacer la table', f: () => { table.freeze(false); state = 'placement'; showPanel('placement'); } }, ...(ex ? [] : [{ t: 'Préférences', f: va('reglages') }, { t: 'Règles du jeu', f: va('regles') }])] : [])]
+        ...(placement ? [{ t: 'Remettre devant moi', f: () => { const y = table.root.position.y; placeFront(); table.root.position.y = y; } }] : state === 'menu' && !(ex && atelier.guide) ? [{ t: 'Déplacer la table', f: () => { table.freeze(false); state = 'placement'; showPanel('placement'); } }, ...(ex ? [] : [{ t: 'Réglages', f: va('reglages') }, { t: 'Règles du jeu', f: va('regles') }])] : [])]
     };
   }
 });
@@ -2918,7 +2915,7 @@ function formule() { // à deux : l'un contre l'autre, ou ensemble
   lie('f-eq', FORMULES, v => setEquipe(v)); lie('f-pr', Object.entries(PAIRES), v => setEquipe(true, v)); lie('f-nv', OPTIONS[0].v, v => setOpt('level', v)); if ($('f-place')) $('f-place').onclick = changerPlaces; if ($('f-ouvre')) $('f-ouvre').onclick = () => { partieOuverte = !partieOuverte; formule(); $('f-ouvre').focus({ preventScroll: true }); };
 }
 function tableau() { // le tableau du tournoi
-  const d = tournoi.d, joue = d && !d.fini; $('t-texte').textContent = !d ? 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept. Les frères Leblond sont chacun dans une moitié du tableau.' : d.fini === 'champion' ? 'Tu as gagné le tournoi, la tournée est pour toi.' : d.fini ? `Tu es éliminé. Victoire de ${nomDe(d.arbre[3][0])}.` : `${TOURS[d.tour]} contre ${nomDe(tournoi.adversaire)}, en ${tournoi.cible}.`;
+  const d = tournoi.d, joue = d && !d.fini; $('t-texte').textContent = !d ? 'Huit joueurs, trois tours. Quart et demi-finale en cinq, finale en sept.' : d.fini === 'champion' ? 'Tu as gagné le tournoi, la tournée est pour toi.' : d.fini ? `Tu es éliminé. Victoire de ${nomDe(d.arbre[3][0])}.` : `${TOURS[d.tour]} contre ${nomDe(tournoi.adversaire)}, en ${tournoi.cible}.`;
   $('t-titres').textContent = tournoi.titres ? `${tournoi.titres} tournoi${tournoi.titres > 1 ? 's' : ''} gagné${tournoi.titres > 1 ? 's' : ''}` : ''; $('t-arbre').hidden = !d;
   if (d) $('t-arbre').innerHTML = d.arbre.slice(0, 3).map((a, k) => `<div>${Array.from({ length: a.length / 2 }, (_, m) => `<div class="m">${[0, 1].map(i => { const n = a[m * 2 + i], sc = d.scores[k] && d.scores[k][m]; return `<p class="${n === 'toi' ? 'toi ' : ''}${sc && sc[i] < sc[1 - i] ? 'perdu' : ''}"><span>${n === 'toi' ? 'Toi' : nomDe(n).replace('Bro ', '')}</span><b>${sc ? sc[i] : ''}</b></p>`; }).join('')}</div>`).join('')}</div>`).join('');
   $('t-niveau').innerHTML = joue ? '' : segm('Difficulté', 'tn', DIFFICULTES, tournoiBase); if (!joue) [0, 1, 2].forEach(i => { $('tn-' + i).onclick = () => { tournoiBase = i; drawDom(); $('tn-' + i).focus(); }; });
@@ -2936,7 +2933,7 @@ function drawDom() {
   $('gestes').innerHTML = ordre.map(k => `<button type="button" data-g="${k}" aria-pressed="${k === geste}"><b>${GESTES[k].nom}</b><span>${GESTES[k].but}</span><em>${A.best[k] ? A.best[k] + '/10' : '–'}</em></button>`).join('');
   for (const b of $('gestes').children) b.onclick = () => { geste = b.dataset.g; drawDom(); };
   if (e === 'exercice') { const n = ordre[(ordre.indexOf(A.k) + 1) % ordre.length]; $('x-texte').textContent = A.over ? (A.record ? 'C’est ton meilleur score sur ce geste.' : `Ton meilleur score est ${A.best[A.k] || A.ok} sur 10.`) : A.d.but; $('x-aide').textContent = astuce(); $('x-go').textContent = A.over ? 'Recommencer' : 'Reprendre'; $('x-go').onclick = () => A.over ? entrainer(A.k) : play(true); $('x-suite').hidden = !!A.guide; $('x-suite').textContent = 'Suivant : ' + (GESTES[n] ? GESTES[n].nom : ''); $('x-suite').onclick = () => entrainer(n); $('x-fin').textContent = A.guide ? 'Passer le guide' : 'Terminer'; $('x-fin').onclick = () => A.guide ? (state = 'jeu', A.skip()) : finAtelier(); }
-  $('titre').textContent = e === 'reglages' ? 'Préférences' : e === 'regles' ? 'Règles du jeu' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Contre un bot' : e === 'duo' ? (net.on ? (over !== null ? fin() : deb ? 'Table ' + net.code : 'Pause') : 'À deux') : e === 'pause' ? (over !== null ? fin() : tournoi.on ? tournoi.nom : 'Pause') : e === 'tournoi' ? 'Tournoi' : 'Babyfoot';
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Règles du jeu' : e === 'atelier' ? 'Entraînement' : e === 'exercice' ? (A.over ? `${A.ok} sur 10` : A.d.nom) : e === 'solo' ? 'Contre un bot' : e === 'duo' ? (net.on ? (over !== null ? fin() : deb ? 'Table ' + net.code : 'Pause') : 'À deux') : e === 'pause' ? (over !== null ? fin() : tournoi.on ? tournoi.nom : 'Pause') : e === 'tournoi' ? 'Tournoi' : 'Babyfoot';
   $('sous').textContent = e === 'accueil' ? 'Comment veux-tu jouer ?' : verdict() && e === 'pause' ? verdict() : fanny() && (e === 'pause' || e === 'duo') ? fanny() : e === 'regles' && invite() ? 'C’est ton ami qui fixe les règles.' : e === 'duo' && !net.on && !net.status ? 'Chacun son appareil, casque, téléphone ou ordinateur.' : e === 'atelier' ? 'Choisis un geste. Dix essais, et le jeu compte tes réussites.' : '';
   $('note').textContent = e !== 'accueil' ? '' : arOk ? 'En AR, prévois 2 × 2,5 m d’espace libre.' : window.isSecureContext ? 'Pour jouer en AR, ouvre cette page dans un casque Quest.' : 'L’AR demande une adresse en https.';
   { const d = tournoi.d; $('m-tournoi').textContent = d && !d.fini ? `en cours, ${TOURS[d.tour].toLowerCase()} contre ${nomDe(tournoi.adversaire)}` : 'huit joueurs, trois tours'; }

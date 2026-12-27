@@ -142,8 +142,6 @@ const STYLES = { // les habitués du bistrot ; avance : distance entre le bot et
   gege: { name: 'Gégé', on: L => ({ hit: L.hit * 1.35, noise: L.noise * 1.6, think: L.think * 0.4, bank: 0, avance: 0.30 }) },
   mado: { name: 'Mado', on: L => ({ lat: L.lat * 0.85, read: L.read * 0.5, v: L.v * 1.1, hit: L.hit * 0.8, think: L.think * 1.5, avance: 0.11 }) },
   nino: { name: 'Nino', on: L => ({ bank: 0.85, noise: L.noise * 0.75, hit: L.hit * 0.95 }) },
-  adrien: { name: 'Bro Adrien', on: L => ({ v: L.v * 1.15, hit: L.hit * 1.15, think: L.think * 0.6, bank: 0.3, avance: 0.38 }) },
-  andrea: { name: 'Bro Andrea', on: L => ({ lat: L.lat * 0.8, read: L.read * 0.65, bank: 0.55, avance: 0.20, contre: true }) },
 };
 class Bot {
   constructor(sim, team, level = 1) { this.sim = sim; this.team = team; this.g = team ? -1 : 1; this.hist = []; this.t = 0; this.v = { x: 0, z: 0 }; this.plan = null; this.jx = 0; this.jt = 0; this.err = null; this.setLevel(level); }

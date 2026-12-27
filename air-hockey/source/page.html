@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <title>Air Hockey AR · sons elevenlabs.io</title>
-<meta name="claude:search" content="Jeu d’air hockey en réalité augmentée pour casque Quest, jouable aussi à la souris ou au doigt. Une table de bistrot en bois et laiton, six bots sur quatre niveaux, une partie à deux en ligne et quatre exercices. Autres noms : hockey sur coussin d’air, palet, poussoir, WebXR.">
+<meta name="claude:search" content="Jeu d’air hockey en réalité augmentée pour casque Quest, jouable aussi à la souris ou au doigt. Une table de bistrot en bois et laiton, quatre adversaires sur quatre niveaux, une partie à deux en ligne et quatre exercices. Autres noms : hockey sur coussin d’air, palet, poussoir, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 /*@CSS@*/
@@ -19,7 +19,7 @@
 { const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Air Hockey</h1><p id="sous"></p></header>
-  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>six adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, chacun son appareil</span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>quatre gestes, dix essais</span></button><p id="note"></p></section>
+  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>quatre adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, chacun son appareil</span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>quatre gestes, dix essais</span></button><p id="note"></p></section>
   <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
   <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
   <section data-v="solo"><div id="habitues" class="cartes" role="group" aria-label="Adversaire"></div><div id="o-solo"></div></section>
@@ -39,7 +39,7 @@
   <div class="go"><p id="recap"></p><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Préférences</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter le match</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="lois" class="lien" type="button">Règles du jeu</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="retour" class="lien" type="button">Quitter la partie</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
   <section data-v="accueil" style="display:flex;justify-content:space-between;margin:0"><a class="lien" id="v-baby" href="../index.html#babyfoot" style="display:inline-block;font-size:15px">Passer au babyfoot</a><a class="lien" href="credits.html" style="display:inline-block;font-size:15px">Crédits</a></section>
 </main>
 <div id="jeu"><div><div id="marque"><span class="eq"><em id="moi2">Toi</em><b id="pj">0</b></span><span class="eq"><b id="pb">0</b><em id="nb"></em></span></div><small id="mesure"></small></div><div id="outils"><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>

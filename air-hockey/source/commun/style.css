@@ -53,6 +53,7 @@ fieldset button{padding:6px 2px;font-size:15.5px}
 #c-points{display:flex;gap:5px}#c-points i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--creme);opacity:.55}#c-points .ok{background:var(--laiton);border-color:var(--laiton);opacity:1}#c-points .non{background:var(--rouge);border-color:#e0776e;opacity:1}#c-points .ici{opacity:1}
 .exo #annonce{top:auto;bottom:calc(90px + env(safe-area-inset-bottom))}.exo #aide,[data-etat=menu] #annonce{display:none!important}#jeu #passer{width:auto;padding:0 16px}
 .go{position:sticky;bottom:0;background:var(--vert);z-index:1;padding:4px 0}
+#menu .identite input{font:inherit;color:var(--creme);background:var(--vert2);border:1.5px solid var(--doux);border-radius:6px;min-height:46px;padding:8px 12px}#menu .identite input::placeholder{color:var(--doux);opacity:.7}
 /* en jeu */
 #jeu{position:fixed;inset:0 0 auto;display:none;justify-content:space-between;align-items:start;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));pointer-events:none;z-index:2}
 #jeu button{pointer-events:auto;background:var(--vert);width:46px;padding:0;display:grid;place-items:center}#jeu svg{width:18px;height:18px}
