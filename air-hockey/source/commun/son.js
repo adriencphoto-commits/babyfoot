@@ -1,6 +1,6 @@
 class Sound {
   constructor() { this.on = true; this.last = {}; this.e = {}; }
-  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
+  charger() { this.charge = Promise.all(['but', 'joie', 'bistrot', 'contre', 'hockey-frappe', 'hockey-but', 'hockey-air', 'hockey-gagne', 'hockey-perdu', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires'].map(n => fetch('../sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) this.e[n] = b; }).catch(() => { }))); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -109,6 +109,9 @@ class Ambiance {
     for (let i = 0; i < n; i++) setTimeout(() => { for (const [m, a, d] of tasse ? [[1, 0.05, 0.12], [2.6, 0.03, 0.08]] : [[1, 0.035, 0.7], [2.32, 0.022, 0.45], [4.1, 0.010, 0.25]]) s.tone(p, f * m * (1 + i * 0.03), d, a); s.burst(p, tasse ? 2600 : 5200, 1.2, 0.02, 0.05); }, i * 95);
   }
   vapeur() { const s = this.snd, p = this.coin(3500), c = s.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(); n.buffer = s.noise; n.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(3800, t); f.frequency.linearRampToValueAtTime(5200, t + 2); f.Q.value = 0.8; a.gain.setValueAtTime(1e-4, t); a.gain.exponentialRampToValueAtTime(0.035, t + 0.5); a.gain.setValueAtTime(0.035, t + 1.5); a.gain.exponentialRampToValueAtTime(1e-4, t + 2.4); n.connect(f).connect(a).connect(p); n.start(t); n.stop(t + 2.5); }
+  verdict(me) { // fin de partie : la salle réagit selon le match
+    if (!this.want || !this.g) return; if (!Verdict.salle(Verdict.par(this.snd, () => this.coin(6000))) && me) this.salle('victoire');
+  }
   salle(kind) { // la salle réagit : but, but encaissé, gamelle, victoire
     if (!this.want || !this.g) return; if (kind === 'contre' && this.snd.jouer('contre', this.coin(4000), 0.8, 0.97 + Math.random() * 0.06)) return;
     if ((kind === 'but' || kind === 'victoire') && this.snd.e.joie) { this.snd.jouer('joie', this.coin(4000), kind === 'but' ? 0.7 : 1, 0.97 + Math.random() * 0.06); if (kind === 'victoire') setTimeout(() => this.snd.jouer('joie', this.coin(4000), 0.9, 0.92), 900); return; }

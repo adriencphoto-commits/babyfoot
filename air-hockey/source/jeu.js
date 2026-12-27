@@ -78,7 +78,7 @@ const ralenti = {
 match.on = (e, team, how) => { announce(e, team, how); if (net.on) net.relay(e, team, how); };
 function announce(e, team, how) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
-  const me = team === 0, c = me ? COL.mint : COL.rose;
+  const me = team === 0, c = me ? COL.mint : COL.rose; if (e === 'start') Verdict.raz(); else Verdict.suivre(match.score[0], match.score[1]);
   if (e === 'goal') {
     const v = sim.touch.vite * 3.6 || 0, sien = how & 2; if (!sien) carnet.vite[team] = Math.max(carnet.vite[team], v); if (how & 1) carnet.bande[team]++;
     amb.salle(me ? 'but' : 'contre'); snd.chute(V(0, 0, me ? -T.L / 2 : T.L / 2)); say(me ? 'But !' : 'But de ' + foe(), sien ? 'contre son camp' : how & 1 ? 'par la bande' : quip(me), 1.7, c); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
@@ -89,12 +89,12 @@ function announce(e, team, how) {
   else if (e === 'dead') say('On remet au centre', '', 0.8);
   else if (e === 'pose') { say(me ? 'À toi d’engager' : foe() + ' engage', '', 1.0, c); snd.hit('pose', 1, V(sim.wait.x, 0, sim.wait.z)); if (me) pulseAll(0.2, 20); }
   else if (e === 'serve') { ralenti.img.length = 0; snd.tick(true); pulseAll(0.3, 25); }
-  else if (e === 'over') { over = team; snd.jingle(me); if (me) setTimeout(() => amb.salle('victoire'), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
+  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
   boardDirty = true;
 }
 const enMatch = () => over === null && !atelier.on && match.state !== 'idle' && match.state !== 'over';
-const fin = () => { const z = match.score[1 - over] === 0; return over === 0 ? (z ? 'Fanny !' : 'Gagné !') : z ? 'Fanny' : 'Perdu'; };
-const fanny = () => over === null || match.score[1 - over] ? '' : over === 0 ? `Zéro but pour ${foe()}, qui passe sous la table.` : 'Zéro but, tu passes sous la table.';
+const fin = () => { const z = match.score[1 - over] === 0; return z ? over === 0 ? 'Fanny !' : 'Fanny' : Verdict.r ? Verdict.r.mot : over === 0 ? 'Gagné !' : 'Perdu'; };
+const fanny = () => over === null ? '' : match.score[1 - over] ? Verdict.r ? Verdict.r.sous : '' : over === 0 ? `Zéro but pour ${foe()}, qui passe sous la table.` : 'Zéro but, tu passes sous la table.';
 const bilan = () => { const [a, b] = carnet.vite, t = Math.max(a, b), [m, n] = carnet.manches, B = carnet.bande; return [...(t ? [['But le plus rapide', `${a >= b ? 'Toi' : who()}, ${Math.round(t)} km/h`]] : []), ...(B[0] + B[1] ? [['Buts par la bande', `${B[0]} à ${B[1]}`]] : []), ...(m + n > (net.on ? 0 : 1) ? [['Manches', `${m} à ${n}`]] : [])]; };
 
 function lancer() { hidePanel(); tais(); ralenti.couperCourt(); snd.init(); eveil(true); state = 'jeu'; aide(); }
@@ -180,7 +180,7 @@ function drawMenu() {
   page = 'menu'; titre(over !== null ? fin() : net.on && match.state === 'idle' ? 'Table ' + net.code : 'Pause'); let y = 170; const w = (W - 14) / 2, h = net.on ? 180 : 150, mid = y + h / 2;
   [['Toi', match.score[0], 'Lance quand tu veux'], [who(), match.score[1], net.cut ? 'Liaison coupée' : net.peerReady ? 'Prêt, il t’attend' : 'Pas encore prêt']].forEach((t, i) => { const x = M + i * (w + 14); rr(g, x, y, w, h, 12); g.fillStyle = sides()[i]; g.fill(); text(g, t[0], x + 32, net.on ? mid - 28 : mid, t[0].length > 8 ? 48 : 62, 400, EMAIL.creme, 'left', AFFICHE); if (net.on) text(g, t[2], x + 34, mid + 44, 34); if (!net.on || match.state !== 'idle') text(g, `${t[1]}`, x + w - 36, mid + 6, 120, 400, EMAIL.creme, 'right', AFFICHE); });
   y += h + 40; const change = () => { over = null; match.stop(); vers('solo'); drawDom(); }, deux = (a, b) => { const l = [a, b].filter(Boolean), lw = (W - (l.length - 1) * 14) / l.length; l.forEach((q, i) => button(P, M + i * (lw + 14), 596, lw, 70, q[0], false, q[1])); };
-  if (over !== null) { if (fanny()) { text(g, fanny(), M, y, 36, 400, EMAIL.creme); y += 52; } for (const [l, v] of bilan()) { text(g, l, M, y + 14, 34, 400, EMAIL.doux); text(g, v, P.pw - M, y + 14, 38, 600, EMAIL.creme, 'right'); y += 56; } if (!net.on) deux(['Changer d’adversaire', change]); action('Revanche', () => play(false)); }
+  if (over !== null) { if (fanny()) { text(g, fanny(), M, y, 36, 400, EMAIL.creme, 'left', FONT, W); y += 52; } for (const [l, v] of bilan()) { text(g, l, M, y + 14, 34, 400, EMAIL.doux); text(g, v, P.pw - M, y + 14, 38, 600, EMAIL.creme, 'right'); y += 56; } if (!net.on) deux(['Changer d’adversaire', change]); action('Revanche', () => play(false)); }
   else if (net.on) { wrap(g, match.state !== 'idle' ? 'La partie reprend quand vous êtes prêts tous les deux.' : `Tu joues les ${net.host ? 'rouges' : 'bleus'}. ${abrege()} La partie démarre quand vous êtes prêts tous les deux.`, M, y + 6, W, 34, 44, EMAIL.doux); if (voix.err) text(g, 'Micro refusé. Quitte l’AR pour l’autoriser.', M, 600, 32, 400, COL.rose); action('Je suis prêt', () => play(match.state !== 'idle')); }
   else { wrap(g, `Contre ${who()}, niveau ${opt('level').v[cfg.level][1]}. ${abrege()}`, M, y + 6, W, 38, 48, EMAIL.doux); deux(['Recommencer', () => play(false)], ['Changer d’adversaire', change]); action('Reprendre', () => play(true)); }
   barre(); fini();
