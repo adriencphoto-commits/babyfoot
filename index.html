@@ -265,8 +265,9 @@ class Sim {
   /* À appeler quand une main saisit une barre, pour éviter un à-coup. */
   grab(r) { r.held = true; r.haut = 0; r.ts = r.pts = r.s; r.tth = r.ptth = r.th; }
   release(r) { r.held = false; r.th = Math.atan2(Math.sin(r.th), Math.cos(r.th)); r.tth = r.ptth = r.th; }
-  // barre lâchée joueurs en l'air : elle y reste, la balle passe dessous. Vrai si elle tient.
-  parque(r) { this.release(r); const a = Math.abs(r.th); r.haut = a > 1.4 && Math.abs(r.w) < 12 ? Math.sign(r.th) * clamp(a, 1.8, Math.PI) : 0; return !!r.haut; }
+  // barre lâchée tête en bas : seul le frottement la retient, et seulement tout près de la verticale. Vrai si elle tient.
+  parque(r) { this.release(r); r.haut = Math.abs(r.w) < 1.5 && this.debout(r); return r.haut; }
+  debout(r) { return Math.cos(r.th) < -0.955; } // à moins de 17° de la verticale
 
   rodForces(r, f) {
     const h = PHY.dt;
@@ -283,8 +284,8 @@ class Sim {
     } else {
       // Barre lâchée : les pieds pèsent, la barre revient à la verticale
       r.push = 0;
-      if (r.haut) r.w += h * (160 * Math.sin(r.haut - r.th) - 22 * r.w); // relevée : elle garde sa position
-      else r.w += h * (-90 * Math.sin(r.th) - 7 * r.w);
+      if (r.haut && Math.abs(r.w) < 2.5 && this.debout(r)) r.w -= Math.sign(r.w) * Math.min(Math.abs(r.w), h * 60); // en équilibre, tant que rien ne la bouscule
+      else { r.haut = 0; r.w += h * (-90 * Math.sin(r.th) - 7 * r.w); }
       r.vs -= Math.sign(r.vs) * Math.min(Math.abs(r.vs), h * 6);
     }
   }
@@ -1468,7 +1469,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612271019' || 1, KEEP = 180000;
+const VERSION = +'202612271031' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -1877,7 +1878,7 @@ const GESTES = {
   coin: { nom: 'Tir en coin', rod: 3, pair: 2, but: 'Décale la balle, puis marque dans la zone dorée.', ar: 'Pousse la balle de côté avec le flanc du pied, repasse derrière et tire.', ecran: 'Pousse la balle de côté avec un joueur, reviens derrière et tire.' },
 };
 const GUIDE = {
-  prise: { nom: 'Prends les poignées', but: 'Approche une manette d’une poignée rouge et serre.', ar: 'La poignée s’accroche toute seule.', ecran: '' },
+  prise: { nom: 'Prends les poignées', but: 'Approche une manette d’une poignée rouge et serre.', ar: 'Un anneau s’allume quand ta main est dessus.', ecran: '' },
   bouge: { nom: 'Bouge tes joueurs', pair: 1, but: 'Pousse et tire la barre.', ar: 'Tes joueurs glissent avec ta main, et tournent avec ton poignet.', ecran: 'Glisse ton doigt ou ta souris sur la table.' },
   stop: { nom: 'Arrête la balle', geste: 'arret', but: 'Place un joueur sur son chemin.', ar: 'Pieds penchés vers ton but, la balle se coince dessous.', ecran: 'Une fois devant, ne bouge plus.' },
   marque: { nom: 'Marque', geste: 'tir', but: 'Le but est vide, tire !', ar: 'Un coup de poignet sec, vers la droite.', ecran: 'Aligne un joueur derrière la balle, puis tape l’écran ou clique.' },
@@ -2234,7 +2235,7 @@ function home() { tournoi.on = false; finPlace(); atelier.stop(); table.cible(0)
 function letGoAll() { table.mark(null); for (const h of hands) drop(h); for (const r of mine) if (r.held && aMoi(r)) sim.release(r); flat.pair = -1; }
 
 /* ============================================================
-   MANETTES : saisie aimantée, glissement 1:1, rotation amplifiée
+   MANETTES : saisie sur la poignée, glissement 1:1, rotation amplifiée
    ============================================================ */
 const mkHand = side => ({ side, src: null, ok: false, p: new BABYLON.Vector3(), q: new BABYLON.Quaternion(), ro: new BABYLON.Vector3(), rd: new BABYLON.Vector3(),
   rod: null, near: null, sq: false, tr: false, b4: false, b5: false, z0: 0, q0: new BABYLON.Quaternion(), tw: 0, th0: 0, pulse: 0, halo: null, ray: null, hot: null, drag: null });
@@ -2245,7 +2246,7 @@ for (const h of hands) {
   h.halo = BABYLON.MeshBuilder.CreateTorus('halo', { diameter: 0.052, thickness: 0.0045, tessellation: 28 }, scene); h.halo.rotation.x = Math.PI / 2; h.halo.parent = table.top; h.halo.isVisible = false; h.halo.material = mHalo;
   h.ray = BABYLON.MeshBuilder.CreateCylinder('rayon', { height: 1, diameterTop: 0.0015, diameterBottom: 0.005, tessellation: 8 }, scene); h.ray.bakeTransformIntoVertices(BABYLON.Matrix.Translation(0, 0.5, 0)); h.ray.material = mRay; h.ray.isVisible = false; h.ray.rotationQuaternion = new BABYLON.Quaternion();
 }
-const MAGNET = 0.17;           // portée de l'aimant autour d'une poignée (m)
+const PRISE = 0.07, BOUT = 0.025; // il faut avoir la main sur la poignée : distance à son axe, et au-delà de ses bouts (m)
 const GRIP_ON = 0.55, GRIP_OFF = 0.35;
 function pulse(h, a, ms) { const g = h.src && h.src.gamepad, act = g && g.hapticActuators && g.hapticActuators[0]; if (act && act.pulse) try { act.pulse(clamp(a, 0, 1), ms); } catch (e) { } }
 function pulseAll(a, ms) { for (const h of hands) pulse(h, a, ms); }
@@ -2264,12 +2265,13 @@ const lp = {}, qc = new BABYLON.Quaternion(), qr = new BABYLON.Quaternion();
 function hold(h, dt) {
   const l = toTable(h, lp);
   // poignée libre la plus proche
-  let best = null, bd = MAGNET;
+  let best = null, bd = PRISE + BOUT;
   if (!h.rod) for (const r of mine) {
     if (!aMoi(r)) continue;
     if (hands.some(o => o !== h && o.rod === r)) continue;
     const hz = table.rods[r.i].hz + r.s, dz = Math.max(0, Math.abs(l.z - hz) - HANDLE.len / 2);
-    const d = Math.hypot(l.x - r.x, (l.y - T.rodY) * 0.6, dz * 0.6) - (h.near === r ? 0.015 : 0); // hystérésis
+    const pres = h.near === r ? 0.01 : 0, axe = Math.hypot(l.x - r.x, l.y - T.rodY); if (axe > PRISE + pres || dz > BOUT + pres) continue; // hystérésis
+    const d = axe + dz - pres;
     if (d < bd) { bd = d; best = r; }
   }
   if (!h.rod && best && best !== h.near) pulse(h, 0.12, 8);
