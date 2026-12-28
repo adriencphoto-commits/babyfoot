@@ -1472,7 +1472,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612281250' || 1, KEEP = 180000;
+const VERSION = +'202612282338' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -2999,7 +2999,7 @@ $('retour').onclick = home;
 addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
 addEventListener('resize', () => engine.resize());
 (async () => {
-  let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { }
+  let ok = false; try { ok = !!navigator.xr && !(/Android|iPhone/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent)) && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { }
   arOk = ok; $('ar').disabled = !ok; drawDom();
 })();
 bot.setLevel(1, 'neutre'); match.start(); drawDom();

@@ -410,7 +410,7 @@ $('arriere').onclick = () => { if (annexe()) vue = avant; else { vue = 'accueil'
 $('ar').onclick = enterAR; $('essai').onclick = () => vue === 'atelier' && state === 'accueil' ? entrainer(geste) : play(state === 'menu' && over === null && match.state !== 'idle');
 $('revoir').onclick = () => { state = 'jeu'; drawDom(); ralenti.jouer(carnet.film, 0.1, () => { tais(); toMenu(); }); }; $('changer').onclick = () => { vue = 'solo'; home(); }; $('pause').onclick = pause; $('retour').onclick = home; $('v-baby').hidden = cadre;
 addEventListener('resize', () => { engine.resize(); cadreVu = ''; });
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; $('ar').disabled = !ok; drawDom(); })();
+(async () => { let ok = false; try { ok = !!navigator.xr && !(/Android|iPhone/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent)) && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; $('ar').disabled = !ok; drawDom(); })();
 bot.setLevel(1, 'neutre'); match.start(); drawDom(); engine.runRenderLoop(() => scene.render()); table.freeze(true); startQuality();
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.redessiner(); boardDirty = true; });
 $('charge').remove();
