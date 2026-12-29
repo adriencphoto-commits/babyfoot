@@ -84,6 +84,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:7px}.cartes button{padding:7px 9px;min-height:42px}.cartes b{font-size:18px;margin:0}#habitues span,#tete p,#note,#recap{display:none}.modes{grid-template-columns:1fr 1fr}.modes button{padding:8px 12px}.modes b{font-size:21px}.modes span{font-size:14px}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script data-goatcounter="https://ludaro.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-etat="accueil">
 <canvas id="vue" aria-label="Table de babyfoot en 3D"></canvas>
@@ -1498,7 +1500,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612291350' || 1, KEEP = 180000;
+const VERSION = +'202612292245' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;

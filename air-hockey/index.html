@@ -85,6 +85,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 #titre{font-size:clamp(34px,5vw,45px)}
 @media(orientation:landscape) and (min-width:700px){#consigne{left:12px;top:72px;transform:none;width:min(290px,25vw)}#consigne>div{flex-wrap:wrap}#c-aide{display:block!important}}
 </style>
+<script data-goatcounter="https://ludaro.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-etat="accueil">
 <canvas id="vue" aria-label="Table d’air hockey en 3D"></canvas>
@@ -716,7 +718,7 @@ class SonHockey extends Sound {
 }
 
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612291427' || 1, KEEP = 180000;
+const VERSION = +'202612292245' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-airhockey-v1-', PK = 52;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
