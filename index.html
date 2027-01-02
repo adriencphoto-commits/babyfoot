@@ -89,6 +89,18 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 </style>
 <script data-goatcounter="https://ludaro.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
+<style>
+/* Choix du nombre de joueurs. Les accès communs restent visibles. */
+body #menu .public{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ui-filet,#ffffff55);border-radius:11px;background:#0002}
+body #menu .public label{position:relative;display:grid;place-items:center;min-height:44px;font:600 18px/1.15 var(--ui-police,system-ui);color:var(--ui-texte,#fff);border-radius:7px;cursor:pointer;margin:0;padding:0}
+body #menu .public input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+body #menu .public label:has(:checked){background:var(--ui-fort,#fff1ce);color:var(--ui-surfort,#15281e)}
+body #menu .public label:has(:focus-visible){outline:3px solid var(--ui-accent,#ffd16c);outline-offset:2px}
+body #menu .public i{font-style:normal}
+html:lang(es) #menu .public i[lang=fr],html:not(:lang(es)) #menu .public i[lang=es],
+body #menu .public:has(#choix-seul:checked) ~ [data-public=multi],
+body #menu .public:has(#choix-multi:checked) ~ [data-public=solo]{display:none!important}
+</style>
 </head>
 <body data-etat="accueil">
 <canvas id="vue" aria-label="Table de babyfoot en 3D"></canvas>
@@ -115,7 +127,11 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 { const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm((EN_ESPAGNOL?"¿Salir de esta partida y volver a todos los juegos?":'Quitter cette partie et revenir à tous les jeux ?'))) e.preventDefault(); }; }</script>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Babyfoot</h1><p id="sous"></p></header>
-  <section data-v="accueil" class="modes"><button id="v-solo" type="button"><b>Contre un bot</b><span>quatre adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, l’un contre l’autre ou ensemble</span></button><button id="v-tournoi" type="button"><b>Tournoi</b><span id="m-tournoi"></span></button><button id="v-atelier" type="button"><b>Entraînement</b><span>les gestes, un par un</span></button><p id="note"></p></section>
+  <section data-v="accueil" class="modes"><div class="public" role="radiogroup" aria-label="Mode">
+<label><input type="radio" name="public" id="choix-seul" value="solo" checked>Solo</label>
+<label><input type="radio" name="public" id="choix-multi" value="multi"><i lang="fr">À plusieurs</i><i lang="es">En grupo</i></label>
+</div>
+<button data-public="solo" id="v-solo" type="button"><b>Contre un bot</b><span>quatre adversaires, quatre niveaux</span></button><button data-public="multi" id="v-duo" type="button"><b>À deux</b><span>en ligne, l’un contre l’autre ou ensemble</span></button><button data-public="solo" id="v-tournoi" type="button"><b>Tournoi</b><span id="m-tournoi"></span></button><button data-public="solo" id="v-atelier" type="button"><b>Entraînement</b><span>les gestes, un par un</span></button><p id="note"></p></section>
   <section data-v="tournoi"><p id="t-texte"></p><div id="t-arbre"></div><div id="t-niveau"></div><p id="t-titres"></p><button id="t-neuf" class="lien" type="button">Recommencer un tournoi</button></section>
   <section data-v="atelier"><div id="gestes" role="group" aria-label="Geste à travailler"></div></section>
   <section data-v="exercice"><p id="x-texte"></p><p id="x-aide"></p><button id="x-go" class="fort" type="button"></button><button id="x-suite" type="button"></button><button id="x-fin" type="button"></button></section>
@@ -1512,7 +1528,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202701020001' || 1, KEEP = 180000;
+const VERSION = +'202701020851' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
