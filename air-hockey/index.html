@@ -84,7 +84,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #titre{font-size:clamp(34px,5vw,45px)}
 @media(orientation:landscape) and (min-width:700px){#consigne{left:12px;top:72px;transform:none;width:min(290px,25vw)}#consigne>div{flex-wrap:wrap}#c-aide{display:block!important}}
-</style>
+.finale #aide{opacity:0!important}</style>
 <script data-goatcounter="https://ludaro.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <style>
@@ -174,7 +174,7 @@ body #menu .public:has(#choix-multi:checked) ~ [data-public=solo]{display:none!i
     b.style.right = r.left > innerWidth / 2 ? innerWidth - r.left + 8 + 'px' : '';
     b.style.background = s.backgroundColor; b.style.color = s.color; b.style.borderColor = s.borderTopColor;
   };
-  if (!lien) document.querySelector('header').append(b); else document.body.append(b);
+  if (!lien) (document.querySelector('header') || document.body).append(b); else document.body.append(b);
   document.body.append(d);
   if (lien) { placer(); new ResizeObserver(placer).observe(lien); addEventListener('resize', placer); const o = new MutationObserver(placer); o.observe(document.body, { attributes: true, attributeFilter: ['data-etat'] }); if (entree) o.observe(entree, { attributes: true, attributeFilter: ['hidden'] }); }
 }
@@ -598,7 +598,7 @@ function buildTable(scene, sim) {
   const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = on; } };
   const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sg.getShadowMap().refreshRate = q ? 2 : 1; sun.shadowEnabled = q < 2; };
   const redessiner = () => { dessin(plTex.getContext(), 1024, 256); plTex.update(); const t = plateauTex(scene), a = mPlateau.albedoTexture; mPlateau.albedoTexture = t; tourner(); a.dispose(); };
-  return { root, top, mal, pk, floor, setScore, sync, freeze, quality, swapTeams, redessiner };
+  return { root, top, sg, mal, pk, floor, setScore, sync, freeze, quality, swapTeams, redessiner };
 }
 
 class Sound {
@@ -743,11 +743,11 @@ class SonHockey extends Sound {
     else { this.tone(p, 190, 0.12, 0.35, 'triangle', 110); }
     setTimeout(() => p.disconnect(), 700);
   }
-  souffle(on, pos) { if (!this.air) return; this.put(this.airP, pos); this.air.gain.setTargetAtTime(this.on && on ? 0.045 : 0, this.ctx.currentTime, on ? 0.6 : 0.35); }
+  souffle(on, pos, k = 1) { if (!this.air) return; this.put(this.airP, pos); this.air.gain.setTargetAtTime(this.on && on ? 0.045 * k : 0, this.ctx.currentTime, on ? 0.6 : 0.35); }
 }
 
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202701021238' || 1, KEEP = 180000;
+const VERSION = +'202701021310' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-airhockey-v1-', PK = 52;
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
@@ -1150,6 +1150,69 @@ const Verdict = {
 };
 
 /* ============================================================
+   FINALE : la fin de partie jouée par les vrais objets du jeu, sans rien
+   dessiner par-dessus. FINALE.jouer(gagne, suite) lance la scène, puis suite().
+   Toucher l'écran, ou A au casque, passe à la suite. Le reste du fichier est
+   propre à ce jeu : preparer() place les acteurs, bouger() les anime.
+   ============================================================ */
+const FINALE = {
+  on: false, t: 0, p: new BABYLON.Vector3(), c: new BABYLON.Vector3(),
+  calme: matchMedia('(prefers-reduced-motion:reduce)'),
+  jouer(gagne, suite) {
+    this.arreter(); if (this.calme.matches || state !== 'jeu') return suite(); this.gagne = gagne; this.suite = suite; this.t = 0; this.duree = this.preparer(gagne); if (!this.duree) return suite();
+    this.on = true; this.vu = null; this.sons = new Set(); if (!xrOn) document.body.classList.add('finale');
+  },
+  une(cle, f) { if (this.sons.has(cle)) return; this.sons.add(cle); f(); }, // un bruit une seule fois
+  passer() { if (!this.on) return; const f = this.suite; this.arreter(); if (f) f(); },
+  maj(dt) { if (!this.on) return; if (state !== 'jeu') return this.arreter(); this.t += dt; if (this.t > this.duree || xrOn && this.t > 0.6 && hands.some(h => h.ok && h.aDown)) return this.passer(); this.bouger(this.t, dt); },
+  camera(cam, dt) { if (!this.vu) this.vu = { p: cam.position.clone(), c: this.c.clone(), d: 0 }; const v = this.vu; v.d = Math.min(1, v.d + dt * 1.1); const k = 1 - Math.exp(-dt * (1.5 + 4 * v.d)); BABYLON.Vector3.LerpToRef(v.p, this.p, k, v.p); BABYLON.Vector3.LerpToRef(v.c, this.c, k, v.c); cam.position.copyFrom(v.p); cam.setTarget(v.c); cam.fov += (0.8 - cam.fov) * k; },
+  arreter() { if (!this.on) return; this.on = false; this.suite = null; document.body.classList.remove('finale'); this.ranger(); },
+  // outils
+  doux: (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); },
+  arc: k => k > 0 && k < 1 ? 4 * k * (1 - k) : 0,
+  // tourne un objet posé debout : penché de « pente » vers « dir », après « lacet » autour de son axe
+  tourner(n, dir, pente, lacet = 0) { const B = BABYLON, q = n.rotationQuaternion || (n.rotationQuaternion = new B.Quaternion()), a = this._a || (this._a = new B.Vector3()), q1 = this._q1 || (this._q1 = new B.Quaternion()), q2 = this._q2 || (this._q2 = new B.Quaternion()); a.set(Math.sin(dir), 0, -Math.cos(dir)); B.Quaternion.RotationAxisToRef(a, pente, q1); B.Quaternion.RotationAxisToRef(B.Vector3.UpReadOnly, lacet, q2); q1.multiplyToRef(q2, q); return q1; },
+};
+// Gagné : la soufflerie s'emballe, les palets décollent et tournent autour de notre poussoir. Perdu : le palet roule sur la tranche, tourne autour de lui et se couche.
+Object.assign(FINALE, {
+  preparer(gagne) {
+    this.L = []; const n = gagne ? 12 : 1; for (let i = 0; i < n; i++) { const m = table.pk.clone('finale' + i, table.top); m.setEnabled(false); m.rotationQuaternion = new BABYLON.Quaternion(); for (const c of m.getChildMeshes()) if (/tranche/.test(c.name)) table.sg.addShadowCaster(c); this.L.push({ m, i, x: 0, y: 0, z: 0 }); }
+    this.m0 = [0, 1].map(i => ({ x: sim.mal[i].x, z: sim.mal[i].z })); return gagne ? 7.0 : 7.2;
+  },
+  poser(b, x, y, z, dir = 0, pente = 0, lacet = 0) { // y : hauteur du dessous ; le palet pivote autour de son centre
+    b.m.setEnabled(true); this.tourner(b.m, dir, pente, lacet); const h = T.puckH / 2, s = Math.sin(pente) * h, c = Math.cos(pente) * h; b.m.position.set(x - Math.cos(dir) * s, y + h - c, z - Math.sin(dir) * s); b.x = x; b.y = y; b.z = z;
+    for (const o of b.m.getChildMeshes()) if (/ombre/.test(o.name)) o.setEnabled(y < 0.02 && Math.abs(pente) < 0.3);
+  },
+  poussoir(i, x, z, y = 0, dir = 0, pente = 0, lacet = 0) { const g = table.mal[i].g, r = T.malR; this.tourner(g, dir, pente, lacet); const k = r * (1 - Math.cos(pente)); g.position.set(x + Math.cos(dir) * k, 0.0006 + y + r * Math.sin(Math.abs(pente)), z + Math.sin(dir) * k); },
+  bouger(t, dt) {
+    const d = this.doux, hz = T.L / 2, port = innerWidth < innerHeight, [A, B] = this.m0; table.pk.setEnabled(false);
+    if (this.gagne) {
+      const n = this.L.length, monte = 2.6, chute = 6.0, souffle = d(monte - 0.5, monte + 0.4, t) * (1 - d(chute - 0.2, chute, t)), R = 0.255, k = d(0.1, 1.0, t), tour = 1.1 * t + 1.6 * Math.max(0, t - monte); this.air = 1 + 2.6 * souffle; if (t > monte - 0.4) this.une('air', () => { snd.hit('pose', 2, V(0, 0, 0)); pulseAll(0.25, 400); });
+      for (const b of this.L) {
+        const t0 = 0.35 + b.i * 0.15, w = t - t0; if (w < 0) continue; const a = tour + b.i * 6.2832 / n, e = 1 - Math.pow(1 - Math.min(1, w / 1.0), 3), xs = (b.i % 2 ? 1 : -1) * 0.06, zs = -hz + 0.05, cx = Math.cos(a) * R, cz = Math.sin(a) * R; this.une('tir' + b.i, () => snd.hit('frappe', 1.6, V(xs, 0, zs)));
+        let x = xs + (cx - xs) * e, z = zs + (cz - zs) * e, y = 0, pen = 0, dir = a; const s = souffle * d(monte + b.i * 0.05, monte + 1.0 + b.i * 0.05, t); if (s > 0) { y = s * (0.115 + 0.060 * Math.sin(a * 2 - t * 2.4)); pen = s * 0.42 * Math.cos(a * 2 - t * 2.4); dir = a + 1.5708; }
+        const c = t - chute - b.i * 0.045; if (c > 0) { const y0 = b.y0 === undefined ? (b.y0 = b.y) : b.y0, tf = Math.sqrt(2 * y0 / 6); if (c < tf) y = y0 - 3 * c * c; else { const q = c - tf; y = 0.018 * this.arc(q / 0.16) + 0.006 * this.arc((q - 0.16) / 0.10); pen = 0.18 * Math.exp(-q * 9) * Math.abs(Math.sin(q * 24)); this.une('pose' + b.i, () => snd.hit(b.i % 3 ? 'bande' : 'frappe', 0.9 + b.i * 0.05, V(x, 0, z))); } }
+        this.poser(b, x, y, z, dir, pen, t * 5 + b.i);
+      }
+      const danse = Math.max(0, t - 1.0), saut = 0.05 * Math.abs(Math.sin(danse * 4.4)) * (danse > 0 ? 1 : 0) * (1 - 0.5 * d(6.5, 7, t)); if (danse > 0 && Math.floor(danse * 4.4 / Math.PI) !== this.pas) { this.pas = Math.floor(danse * 4.4 / Math.PI); if (this.pas) snd.hit('pose', 1.5, V(0, 0, 0)); }
+      this.poussoir(0, A.x * (1 - k), A.z * (1 - k), saut + souffle * 0.03, t * 3, 0.14 * Math.min(1, danse) * (saut > 0.01 ? 1 : 0), t * 2); this.poussoir(1, B.x * (1 - k) + 0.26 * k, B.z * (1 - k) - 0.58 * k, 0, 2.6, 0);
+      const a = 1.5708 - 0.35 + t * 0.13, D = port ? 1.55 : 1.05, h = port ? 0.72 : 0.60; this.c.copyFrom(V(0, 0.05, 0.02)); this.p.copyFrom(V(Math.cos(a) * Math.cos(h) * D, 0.05 + Math.sin(h) * D, Math.sin(a) * Math.cos(h) * D)); return;
+    }
+    this.air = 1 - 0.85 * d(0, 1.5, t); const b = this.L[0], r = T.puckR, mx = 0, mz = 0.30, k = d(0, 0.8, t), W = 4.3, w = t - 0.5, r0 = T.puckR + T.malR + 0.030, lieu = u => { const R = r0 + 0.66 * Math.pow(1 - u, 4.2), a = -1.5708 - 0.25 + 6.2832 * 1.85 * Math.pow(u, 1.25); return [mx + Math.cos(a) * R, mz + Math.sin(a) * R]; };
+    if (w > 0) {
+      const u = Math.min(1, w / W), v = 1 - Math.pow(1 - u, 1.35), [x, z] = lieu(v), [x1, z1] = lieu(Math.min(1, v + 0.004)), [x2, z2] = lieu(Math.max(0, v - 0.004)), cap = Math.atan2(z1 - z2, x1 - x2), L = (b.L = (b.L || 0) + (b.px === undefined ? 0 : Math.hypot(x - b.px, z - b.pz))); b.px = x; b.pz = z; const lent = d(0.55, 1, u), f = w - W; let pen = 1.5708 - 0.10 - 0.42 * lent - 0.10 * Math.sin(w * 11) * lent, dir = cap + 1.5708, y;
+      if (f > 0) { const q = Math.min(1, f / 1.0); pen *= 1 - q * q; dir += 9 * f * (1 + 2.2 * q) * (q < 1 ? 1 : 0); if (q < 1) { const n = Math.floor(f * f * 16); this.une('coin' + n, () => snd.hit('pose', 0.8 + q, V(x, 0, z))); } else { pen = 0; this.une('couche', () => snd.hit('bande', 0.5, V(x, 0, z))); } }
+      y = r * Math.sin(pen) + T.puckH / 2 * Math.cos(pen) - T.puckH / 2; this.poser(b, x, y, z, dir, pen, L / r); if (w < W && Math.floor(w * 5) % 2 === 0) this.une('roule' + Math.floor(w * 5), () => snd.hit('pose', 0.45, V(x, 0, z))); b.fx = x; b.fz = z;
+    }
+    // notre poussoir le suit des yeux, puis se penche dessus ; celui d'en face tape deux fois sur la table
+    const g = w - W - 1.15, reg = b.fx === undefined ? -1.5708 : Math.atan2(b.fz - mz, b.fx - mx), pen = w > 0 ? 0.05 + 0.10 * d(0.5, 2, w) + 0.30 * d(0, 0.6, g) - 0.16 * d(1.1, 1.3, g) + 0.12 * d(1.5, 1.8, g) : 0; this.poussoir(0, A.x + (mx - A.x) * k, A.z + (mz - A.z) * k, 0, reg, pen);
+    const c = (t - 5.9) / 0.26, n = Math.floor(c), tape = c > 0 && n < 4 && n % 2 === 0 ? 0.045 * this.arc(c - n) : 0; if (c > 0 && n < 4 && n % 2 === 1) this.une('tape' + n, () => snd.hit('pose', 1.8, V(0, 0, -0.52))); this.poussoir(1, B.x * (1 - k), B.z * (1 - k) - 0.52 * k, tape, 0, 0);
+    const q = d(0.5, W, w), D = (port ? 1.45 : 1.05) - 0.45 * q, h = 0.78 - 0.16 * q, a = 1.5708 + 0.35 - 0.06 * t; this.c.copyFrom(V(0, 0.02, 0.10 + 0.20 * q)); this.p.copyFrom(V(Math.cos(a) * Math.cos(h) * D, 0.02 + Math.sin(h) * D, 0.10 + 0.20 * q + Math.sin(a) * Math.cos(h) * D));
+  },
+  ranger() { this.pas = -1; for (const b of this.L) { for (const c of b.m.getChildMeshes()) table.sg.removeShadowCaster(c); b.m.dispose(); } this.L = []; for (const q of table.mal) { q.g.rotationQuaternion = null; q.g.rotation.set(0, 0, 0); } },
+});
+
+/* ============================================================
    JEU : réglages, menus, manettes AR, essai sans casque.
    ============================================================ */
 const OUI = d => [[true, (LANGUE==="en"?"Yes":LANGUE==="es"?"Sí":LANGUE==="eo"?"Jes":'Oui'), d], [false, (LANGUE==="en"?"No":LANGUE==="es"?"No":LANGUE==="eo"?"Ne":'Non'), d]];
@@ -1225,20 +1288,21 @@ const ralenti = {
   }
 };
 match.on = (e, team, how) => { announce(e, team, how); if (net.on) net.relay(e, team, how); };
+const conclure = () => { if (state !== 'jeu') return; if (over === null) return toMenu(); FINALE.jouer(over === 0, toMenu); };
 function announce(e, team, how) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose; if (e === 'start') Verdict.raz(); else Verdict.suivre(match.score[0], match.score[1]);
   if (e === 'goal') {
     const v = sim.touch.vite * 3.6 || 0, sien = how & 2; if (!sien) carnet.vite[team] = Math.max(carnet.vite[team], v); if (how & 1) carnet.bande[team]++;
     amb.salle(me ? 'but' : 'contre'); snd.chute(V(0, 0, me ? -T.L / 2 : T.L / 2)); say(me ? (LANGUE==="en"?"Goal!":LANGUE==="es"?"¡Gol!":LANGUE==="eo"?"Golo!":'But !') : (LANGUE==="en"?"Goal by ":LANGUE==="es"?"Gol de ":LANGUE==="eo"?"Golo de ":'But de ') + foe(), sien ? (LANGUE==="en"?"own goal":LANGUE==="es"?"en propia puerta":LANGUE==="eo"?"memgolo":'contre son camp') : how & 1 ? (LANGUE==="en"?"off the rail":LANGUE==="es"?"por la banda":LANGUE==="eo"?"per la bordo":'par la bande') : quip(me), 1.7, c); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
-    if (!net.on) { const f = ralenti.couper(team); if (f) carnet.film = f; if (cfg.replay && f) ralenti.jouer(f, 0.75, () => { match.t = Math.min(match.t, 0.95); tais(); if (match.state === 'over') toMenu(); }); }
+    if (!net.on) { const f = ralenti.couper(team); if (f) carnet.film = f; if (cfg.replay && f) ralenti.jouer(f, 0.75, () => { match.t = Math.min(match.t, 0.95); tais(); if (match.state === 'over') conclure(); }); }
   }
   else if (e === 'start') { carnet.zero(); ralenti.couperCourt(); }
   else if (e === 'sept') say((LANGUE==="en"?"Seven seconds":LANGUE==="es"?"Siete segundos":LANGUE==="eo"?"Sep sekundoj":'Sept secondes'), me ? (LANGUE==="en"?"the puck is yours":LANGUE==="es"?"el disco es para ti":LANGUE==="eo"?"la disko estas via":'le palet est pour toi') : (LANGUE==="en"?"the puck goes to ":LANGUE==="es"?"el disco pasa a ":LANGUE==="eo"?"la disko pasas al ":'le palet passe à ') + foe(), 1.5, c);
   else if (e === 'dead') say((LANGUE==="en"?"Back to the centre":LANGUE==="es"?"Volvemos al centro":LANGUE==="eo"?"Reen al la centro":'On remet au centre'), '', 0.8);
   else if (e === 'pose') { say(me ? (LANGUE==="en"?"You serve":LANGUE==="es"?"Sacas tú":LANGUE==="eo"?"Vi ekludas":'À toi d’engager') : foe() + (LANGUE==="en"?" serves":LANGUE==="es"?" saca":LANGUE==="eo"?" ekludas":' engage'), '', 1.0, c); snd.hit('pose', 1, V(sim.wait.x, 0, sim.wait.z)); if (me) pulseAll(0.2, 20); }
   else if (e === 'serve') { ralenti.img.length = 0; snd.tick(true); pulseAll(0.3, 25); }
-  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
+  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(conclure, 1700); }
   boardDirty = true;
 }
 const enMatch = () => over === null && !atelier.on && match.state !== 'idle' && match.state !== 'over';
@@ -1622,7 +1686,7 @@ function pointPanel() {
 const flat = { id: null, x: 0, z: 0.58, doigt: false, bouge: false };
 const surTable = e => { const r = scene.createPickingRay(e.clientX, e.clientY, BABYLON.Matrix.Identity(), cam), t = (FIELD_H + 0.02 - r.origin.y) / r.direction.y; return t > 0 ? { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t } : null; };
 const suivreDoigt = e => { const p = surTable(e); if (!p) return; flat.x = clamp(p.x, -T.W / 2, T.W / 2); flat.z = clamp(p.z - (e.pointerType === 'touch' ? 0.075 : 0), 0, T.L / 2); flat.bouge = true; }; // au doigt, le poussoir est un peu devant pour rester visible
-canvas.addEventListener('pointerdown', e => { if (xrOn || state !== 'jeu') return; if (ralenti.on && ralenti.vu) return ralenti.finir(); if (flat.id !== null) return; flat.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } suivreDoigt(e); });
+canvas.addEventListener('pointerdown', e => { if (xrOn || state !== 'jeu') return; if (FINALE.on) return FINALE.passer(); if (ralenti.on && ralenti.vu) return ralenti.finir(); if (flat.id !== null) return; flat.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } suivreDoigt(e); });
 canvas.addEventListener('pointermove', e => { if (xrOn || state !== 'jeu') return; if (e.pointerType === 'mouse' || e.pointerId === flat.id) suivreDoigt(e); });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId === flat.id) flat.id = null; });
 addEventListener('keydown', e => { if (e.key === 'Escape') pause(); else if (e.key === ' ' && state === 'jeu' && ralenti.on && ralenti.vu) { e.preventDefault(); ralenti.finir(); } });
@@ -1679,16 +1743,17 @@ function update(now) {
   else if (state === 'jeu') { bot.update(dt); sim.step(dt, h => match.update(h)); if (match.state === 'play' || sim.puck.on) ralenti.noter(); }
   else fige(dt);
 
-  const quiet = state === 'accueil' || !!film, p = sim.puck;
+  const quiet = state === 'accueil' || !!film || FINALE.on, p = sim.puck;
   let coup = 0; for (const e of sim.events) { if (quiet) break; if (e.k !== 'but') snd.hit(e.k, e.v, V(e.x, 0, e.z)); if (e.k === 'frappe' && e.team === 0) coup = Math.max(coup, e.v); } sim.events.length = 0; if (coup) choc(coup, now);
-  if (snd.ctx) { snd.frame(quiet || !p.on || state !== 'jeu' ? 0 : Math.hypot(p.vx, p.vz) * 0.42, true, V(p.x, 0, p.z), 0, V(0, 0, 0)); snd.souffle(state === 'jeu', V(0, -0.2, 0)); }
+  if (snd.ctx) { snd.frame(quiet || !p.on || state !== 'jeu' ? 0 : Math.hypot(p.vx, p.vz) * 0.42, true, V(p.x, 0, p.z), 0, V(0, 0, 0)); snd.souffle(state === 'jeu', V(0, -0.2, 0), FINALE.on ? FINALE.air : 1); }
   amb.frame(dt, cfg.ambiance && cfg.sound && (xrOn || state === 'jeu' || state === 'menu' && !!snd.ctx));
-  table.sync(film); table.setScore(match.score, 1 - Math.exp(-dt * 7)); avatar.update(net, dt, xrOn || innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
+  table.sync(film); FINALE.maj(dt); table.setScore(match.score, 1 - Math.exp(-dt * 7)); avatar.update(net, dt, xrOn || innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
   if (msg && now > msg.until) boardDirty = true;
   if (xrOn) { board.m.isVisible = state === 'jeu'; board.m.scaling.setAll(atelier.on ? 1.8 : 1.35); if (net.on) board.m.position.set(-0.80, 1.22, -0.55); else board.m.position.set(0, atelier.on ? 1.36 : 1.24, -1.02); board.m.rotation.y = net.on ? 0.5 : 0; if (boardDirty && board.m.isVisible) { boardDirty = false; drawBoard(); } }
   else {
-    if (state === 'jeu') { cadrer(); const t = matchMedia('(pointer:coarse)').matches ? (LANGUE==="en"?"Slide your finger, the red mallet follows.":LANGUE==="es"?"Desliza el dedo, la maza roja lo sigue.":LANGUE==="eo"?"Glitigu la fingron, la ruĝa puŝilo sekvas.":'Glisse le doigt, le poussoir rouge le suit.') : (LANGUE==="en"?"Move the mouse, the red mallet follows.":LANGUE==="es"?"Mueve el ratón, la maza roja lo sigue.":LANGUE==="eo"?"Movu la muson, la ruĝa puŝilo sekvas.":'Bouge la souris, le poussoir rouge la suit.'), q = blue() ? t.replace('rouge', 'bleu') : t; if ($('aide').textContent !== q) $('aide').textContent = q; }
+    if (state === 'jeu') { if (FINALE.on) cam.vue = ''; else cadrer(); const t = matchMedia('(pointer:coarse)').matches ? (LANGUE==="en"?"Slide your finger, the red mallet follows.":LANGUE==="es"?"Desliza el dedo, la maza roja lo sigue.":LANGUE==="eo"?"Glitigu la fingron, la ruĝa puŝilo sekvas.":'Glisse le doigt, le poussoir rouge le suit.') : (LANGUE==="en"?"Move the mouse, the red mallet follows.":LANGUE==="es"?"Mueve el ratón, la maza roja lo sigue.":LANGUE==="eo"?"Movu la muson, la ruĝa puŝilo sekvas.":'Bouge la souris, le poussoir rouge la suit.'), q = blue() ? t.replace('rouge', 'bleu') : t; if ($('aide').textContent !== q) $('aide').textContent = q; }
     else { demoT += dt; cam.vue = ''; const port = innerWidth < innerHeight, a = 0.62 + Math.sin(demoT * 0.11) * 0.42, d = port ? 3.3 : 2.3, s = port ? 0 : 0.62; cam.position.set(Math.sin(a) * d, FIELD_H + d * 0.62, Math.cos(a) * d); cam.setTarget(new BABYLON.Vector3(-Math.cos(a) * s, FIELD_H - (port ? 0.72 : 0.08), Math.sin(a) * s)); }
+    if (FINALE.on) FINALE.camera(cam, dt);
     const sc = match.score.join('-'); if (sc !== shownScore) { shownScore = sc; $('pj').textContent = match.score[0]; $('pb').textContent = match.score[1]; }
   }
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, BABYLON.Vector3.UpReadOnly); }

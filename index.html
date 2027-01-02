@@ -86,7 +86,7 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 @media(orientation:portrait){#consigne{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}.exo #annonce{top:calc(76px + env(safe-area-inset-top));bottom:auto}}
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:7px}.cartes button{padding:7px 9px;min-height:42px}.cartes b{font-size:18px;margin:0}#habitues span,#tete p,#note,#recap{display:none}.modes{grid-template-columns:1fr 1fr}.modes button{padding:8px 12px}.modes b{font-size:21px}.modes span{font-size:14px}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#aide{font-size:14px}#consigne{top:8px;padding:6px 14px 8px}#c-aide{display:none}#gestes{grid-template-columns:1fr 1fr}#gestes span{display:none}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#stats div{padding:4px 2px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+.finale #aide{opacity:0!important}</style>
 <script data-goatcounter="https://ludaro.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <style>
@@ -196,7 +196,7 @@ body #menu .public:has(#choix-multi:checked) ~ [data-public=solo]{display:none!i
     b.style.right = r.left > innerWidth / 2 ? innerWidth - r.left + 8 + 'px' : '';
     b.style.background = s.backgroundColor; b.style.color = s.color; b.style.borderColor = s.borderTopColor;
   };
-  if (!lien) document.querySelector('header').append(b); else document.body.append(b);
+  if (!lien) (document.querySelector('header') || document.body).append(b); else document.body.append(b);
   document.body.append(d);
   if (lien) { placer(); new ResizeObserver(placer).observe(lien); addEventListener('resize', placer); const o = new MutationObserver(placer); o.observe(document.body, { attributes: true, attributeFilter: ['data-etat'] }); if (entree) o.observe(entree, { attributes: true, attributeFilter: ['hidden'] }); }
 }
@@ -1541,7 +1541,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202701021238' || 1, KEEP = 180000;
+const VERSION = +'202701021311' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -2181,7 +2181,8 @@ replay.onClip = k => { carnet.fin = k; carnet.vite[k.team] = Math.max(carnet.vit
 function manche(gagnant) { const id = net.on ? net.code + net.equipe : adv() + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[gagnant]++; }
 let cine = false; // rediffusion après le match
 function beauBut(then) { const k = carnet.beau; if (!k) return then(); cine = true; state = 'jeu'; hidePanel(); drawDom(); replay.play(k, xrOn, () => { cine = false; $('annonce').classList.remove('on'); msg = null; boardDirty = true; then(); }); replay.onShow = () => say((LANGUE==="en"?"The finest goal":LANGUE==="es"?"El mejor gol":LANGUE==="eo"?"La plej bela golo":'Le plus beau but'), `${k.team === 0 ? Moi() : who()}, ${Math.round(k.speed)} km/h`, 60, k.team === 0 ? COL.mint : COL.rose); }
-function finale() { if (state !== 'jeu') return; if (cfg.replay && carnet.beau && carnet.beau !== carnet.fin) beauBut(toMenu); else toMenu(); }
+function finale() { if (state !== 'jeu') return; if (over !== null) FINALE.jouer(over === 0, apresFinale); else apresFinale(); }
+function apresFinale() { if (state !== 'jeu') return; if (cfg.replay && carnet.beau && carnet.beau !== carnet.fin) beauBut(toMenu); else toMenu(); }
 function announce(e, team, pts, demi) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose; if (e === 'start') Verdict.raz(); else Verdict.suivre(match.score[0], match.score[1]);
@@ -2275,6 +2276,71 @@ const QUIPS = { // [il marque, il encaisse]
   nino: [[(LANGUE==="en"?"Where were you looking?":LANGUE==="es"?"¿Adónde mirabas?":LANGUE==="eo"?"Kien vi rigardis?":'Tu regardais où ?'), (LANGUE==="en"?"Pure finesse":LANGUE==="es"?"Con finura":LANGUE==="eo"?"Tute delikate":'Tout en finesse'), (LANGUE==="en"?"Pretty, right?":LANGUE==="es"?"Bonito, ¿no?":LANGUE==="eo"?"Bele, ĉu ne?":'Joli, non ?')], [(LANGUE==="en"?"Not bad":LANGUE==="es"?"Nada mal":LANGUE==="eo"?"Ne malbone":'Pas mal'), (LANGUE==="en"?"Noted":LANGUE==="es"?"Tomo nota":LANGUE==="eo"?"Mi notas":'Je note'), (LANGUE==="en"?"The next one is mine":LANGUE==="es"?"La próxima es mía":LANGUE==="eo"?"La venonta estas mia":'La prochaine est pour moi')]],
   lulu: [[(LANGUE==="en"?"That’s my table, darling":LANGUE==="es"?"Es mi mesa, cariño":LANGUE==="eo"?"Ĝi estas mia tablo, karulo":'C’est ma table, chéri'), (LANGUE==="en"?"And a goal, one!":LANGUE==="es"?"¡Y un gol, uno!":LANGUE==="eo"?"Kaj jen golo!":'Et un but, un !'), (LANGUE==="en"?"Shall I put it on your tab?":LANGUE==="es"?"¿Te la apunto en la cuenta?":LANGUE==="eo"?"Ĉu sur vian konton?":'Je te la mets sur ta note ?')], [(LANGUE==="en"?"Enjoy, it’s on the house":LANGUE==="es"?"Disfruta, invita la casa":LANGUE==="eo"?"Ĝuu, ĝi estas senpaga":'Profite, c’est offert'), (LANGUE==="en"?"Oh, someone woke up":LANGUE==="es"?"Vaya, alguien se despierta":LANGUE==="eo"?"Ho, iu vekiĝas":'Oh, on se réveille'), (LANGUE==="en"?"Wait till I put my cloth down":LANGUE==="es"?"Espera, que dejo el trapo":LANGUE==="eo"?"Atendu ke mi demetu mian viŝtukon":'Attends que je pose mon torchon')]],
 };
+/* ============================================================
+   FINALE : la fin de partie jouée par les vrais objets du jeu, sans rien
+   dessiner par-dessus. FINALE.jouer(gagne, suite) lance la scène, puis suite().
+   Toucher l'écran, ou A au casque, passe à la suite. Le reste du fichier est
+   propre à ce jeu : preparer() place les acteurs, bouger() les anime.
+   ============================================================ */
+const FINALE = {
+  on: false, t: 0, p: new BABYLON.Vector3(), c: new BABYLON.Vector3(),
+  calme: matchMedia('(prefers-reduced-motion:reduce)'),
+  jouer(gagne, suite) {
+    this.arreter(); if (this.calme.matches || state !== 'jeu') return suite(); this.gagne = gagne; this.suite = suite; this.t = 0; this.duree = this.preparer(gagne); if (!this.duree) return suite();
+    this.on = true; this.vu = null; this.sons = new Set(); if (!xrOn) document.body.classList.add('finale');
+  },
+  une(cle, f) { if (this.sons.has(cle)) return; this.sons.add(cle); f(); }, // un bruit une seule fois
+  passer() { if (!this.on) return; const f = this.suite; this.arreter(); if (f) f(); },
+  maj(dt) { if (!this.on) return; if (state !== 'jeu') return this.arreter(); this.t += dt; if (this.t > this.duree || xrOn && this.t > 0.6 && hands.some(h => h.ok && h.aDown)) return this.passer(); this.bouger(this.t, dt); },
+  camera(cam, dt) { if (!this.vu) this.vu = { p: cam.position.clone(), c: this.c.clone(), d: 0 }; const v = this.vu; v.d = Math.min(1, v.d + dt * 1.1); const k = 1 - Math.exp(-dt * (1.5 + 4 * v.d)); BABYLON.Vector3.LerpToRef(v.p, this.p, k, v.p); BABYLON.Vector3.LerpToRef(v.c, this.c, k, v.c); cam.position.copyFrom(v.p); cam.setTarget(v.c); cam.fov += (0.8 - cam.fov) * k; },
+  arreter() { if (!this.on) return; this.on = false; this.suite = null; document.body.classList.remove('finale'); this.ranger(); },
+  // outils
+  doux: (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); },
+  arc: k => k > 0 && k < 1 ? 4 * k * (1 - k) : 0,
+  // tourne un objet posé debout : penché de « pente » vers « dir », après « lacet » autour de son axe
+  tourner(n, dir, pente, lacet = 0) { const B = BABYLON, q = n.rotationQuaternion || (n.rotationQuaternion = new B.Quaternion()), a = this._a || (this._a = new B.Vector3()), q1 = this._q1 || (this._q1 = new B.Quaternion()), q2 = this._q2 || (this._q2 = new B.Quaternion()); a.set(Math.sin(dir), 0, -Math.cos(dir)); B.Quaternion.RotationAxisToRef(a, pente, q1); B.Quaternion.RotationAxisToRef(B.Vector3.UpReadOnly, lacet, q2); q1.multiplyToRef(q2, q); return q1; },
+};
+// Gagné : nos barres font la ola et jonglent avec une pluie de balles. Perdu : la balle traverse tout, chacun la rate, elle entre.
+Object.assign(FINALE, {
+  preparer(gagne) {
+    const R = this.R = sim.rods.map(r => ({ r, th: r.th, s: r.s, v: 0 })), M = R.filter(q => q.r.team === 0); M.forEach((q, i) => { q.rang = i; }); this.M = M; this.L = []; const n = gagne ? 14 : 1;
+    for (let i = 0; i < n; i++) { const m = table.ball.clone('finale' + i); m.parent = table.top; m.rotationQuaternion = new BABYLON.Quaternion(); m.setEnabled(false); table.sg.addShadowCaster(m); this.L.push({ m, i, t0: 0.5 + i * 0.16, x: -0.35 + Math.random() * 0.7, y: 0.75, z: (Math.random() - 0.5) * 0.4, vx: (Math.random() - 0.5) * 0.5, vy: -0.6, vz: (Math.random() - 0.5) * 0.5, on: false }); }
+    return gagne ? 6.6 : 7.4;
+  },
+  bouger(t, dt) {
+    const { R, M } = this, d = this.doux, F = T.footR, port = innerWidth < innerHeight;
+    for (const q of R) { const k = d(0, 0.5, t), tete = Math.round((q.th - Math.PI) / (2 * Math.PI)) * 2 * Math.PI + Math.PI, pied = Math.round(q.th / (2 * Math.PI)) * 2 * Math.PI, n = table.rods[q.r.i].node; q.base = pied; q.n = n; q.k = k; if (q.r.team !== 0) { const a = this.gagne ? tete + 0.07 * Math.sin(t * 2.1 + q.r.i) * d(1, 2, t) : pied + 0.45 * Math.max(0, Math.sin(t * 7 - q.r.i)) * d(5.6, 6.0, t); n.rotation.z = q.th + (a - q.th) * k; n.position.z = q.s * (1 - k); } }
+    if (this.gagne) {
+      for (const q of M) { // ola : un tour complet, barre après barre, puis ça recommence
+        const P = 1.25, w = t - 0.45 - q.rang * 0.17, n = Math.floor(w / P), f = w / P - n, u = w > 0 ? d(0, 0.62, f) : 0, a = q.base + 6.2832 * (Math.max(0, n) + u) * (w > 0 ? 1 : 0), z = w > 0 ? Math.sin(w * 2.1 + q.rang) * q.r.travel * 0.62 * d(0, 0.6, w) : 0, o = q.n.rotation.z, oz = q.n.position.z; q.n.rotation.z = q.th + (a - q.th) * q.k; q.n.position.z = q.s * (1 - q.k) + z * q.k; q.w = (q.n.rotation.z - o) / Math.max(dt, 1e-3); q.vz = (q.n.position.z - oz) / Math.max(dt, 1e-3);
+        if (w > 0 && f > 0.55) this.une('ola' + q.rang + n, () => snd.hit('bumper', 0.9, V(q.r.x, T.rodY, 0.2)));
+      }
+      const S = Math.ceil(dt / 0.006), h = dt / S; for (let s = 0; s < S; s++) for (const b of this.L) this.physique(b, t, h);
+      for (const b of this.L) { b.m.setEnabled(b.on); if (b.on) this.montrer(b, dt); }
+      const a = (port ? 2.0 : 0.55) - t * 0.10, D = port ? 1.45 : 1.20; this.c.copyFrom(V(0.02, 0.02, 0)); this.p.copyFrom(V(Math.sin(a) * D * (port ? -1 : 1), 0.62 - 0.10 * d(0, 4, t), Math.cos(a) * D)); if (port) this.p.copyFrom(V(-1.02 + 0.05 * t, 0.92, 0.30 - 0.04 * t)); return;
+    }
+    // perdu : la balle suit un couloir que personne ne garde, chaque coup part trop tard
+    const b = this.L[0], V0 = 0.235, x0 = 0.44, zb = 0.058, but = -T.L / 2, u = Math.max(0, t - 0.8), frein = d(3.2, 4.3, u); let x = x0 - V0 * u; const arret = but + 0.028; if (x < arret) x = arret;
+    const tArr = (x0 - arret) / V0, apres = u - tArr, pousse = 1.35; let y = T.ballR; if (apres > pousse) { const e = apres - pousse; x = arret - 0.22 * e; if (x < but - 0.03) { const c = e - (arret - but + 0.03) / 0.22; y = Math.max(-0.10, T.ballR - 3.6 * c * c); x = Math.max(x, but - 0.075); this.une('but', () => { snd.hit('plate', 1.2, V(but - 0.06, 0.02, zb)); setTimeout(() => snd.hit('chute', 1, V(but, -0.1, zb)), 260); pulseAll(0.5, 80); vibre([20, 40, 20]); }); } }
+    const avant = b.x; b.x = x; b.y = y + (t < 0.8 ? 0.16 * (1 - d(0.3, 0.8, t)) : 0); b.z = zb; b.vx = (x - avant) / Math.max(dt, 1e-3); b.vz = 0; b.m.setEnabled(t > 0.3 && y > -0.09); if (t > 0.8) this.une('pose', () => snd.hit('floor', 1.5, V(x0, 0, zb))); if (Math.abs(b.vx) > 2) b.vx = 0; this.montrer(b, dt);
+    for (const q of M) { // le coup arrive une fraction de seconde après la balle, puis les joueurs baissent la tête
+      const g = q.r.n === 1, tp = (x0 - q.r.x) / V0 + 0.30, w = u - tp; let a = 0, z = 0; if (!g) { a = w < -0.5 ? 0 : w < 0 ? -0.95 * d(-0.5, -0.05, w) : w < 0.13 ? -0.95 + 2.1 * d(0, 0.13, w) : 1.15 * (1 - d(0.13, 0.5, w)); if (w > 0) this.une('tir' + q.rang, () => snd.hit('bumper', 1.2, V(q.r.x, T.rodY, 0.2))); z = 0.012 * Math.sin(u * 9) * d(tp - 0.9, tp - 0.6, u) * (w < 0 ? 1 : 0); const l = d(0.7, 1.6, w); a += l * (2.62 + 0.05 * Math.sin(t * 1.7 + q.rang)); }
+      else { const v = u - tArr; z = -0.06 * d(tArr - 1.0, tArr - 0.75, u) + 0.06 * d(tArr - 0.7, tArr - 0.5, u); if (v > -0.15) { z = zb * d(0.25, 0.75, v); a = -0.34 * d(0.8, 1.15, v) + 0.50 * d(pousse - 0.07, pousse + 0.10, v) * 0 - 0.10 * d(pousse - 0.06, pousse, v); if (v > pousse - 0.06) this.une('oups', () => snd.hit('foot', 0.35, V(q.r.x, 0.02, zb))); a += d(2.2, 3.0, v) * 2.9; } }
+      q.n.rotation.z = q.th + (q.base + a - q.th) * q.k; q.n.position.z = q.s * (1 - q.k) + z * q.k;
+    }
+    const fx = Math.max(-0.50, x), g = d(0, 1.5, t); this.c.copyFrom(V(fx * g - 0.03, 0.035, zb * 0.6)); this.p.copyFrom(V(fx * g + (port ? 0.40 : 0.36), port ? 0.44 : 0.34, port ? 0.50 : 0.52));
+  },
+  physique(b, t, h) { // balle de liège : sol, bandes, pieds des joueurs et autres balles
+    if (t < b.t0) return; b.on = true; const r = T.ballR, X = T.L / 2 - r, Z = T.W / 2 - r; b.vy -= 9.81 * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
+    if (b.y < r) { b.y = r; if (b.vy < -0.5) { if (-b.vy > 1) snd.hit('floor', -b.vy, V(b.x, 0, b.z)); b.vy *= -0.52; } else b.vy = 0; const f = Math.exp(-h * 0.5); b.vx *= f; b.vz *= f; }
+    if (Math.abs(b.x) > X && b.y < T.wallH) { b.x = Math.sign(b.x) * X; if (Math.abs(b.vx) > 0.5) snd.hit('wall', Math.abs(b.vx), V(b.x, 0, b.z)); b.vx *= -0.6; } if (Math.abs(b.z) > Z && b.y < T.wallH + 0.05) { b.z = Math.sign(b.z) * Z; if (Math.abs(b.vz) > 0.5) snd.hit('wall', Math.abs(b.vz), V(b.x, 0, b.z)); b.vz *= -0.6; }
+    for (const q of this.M) { const th = q.n.rotation.z, px = q.r.x + T.footR * Math.sin(th), py = T.rodY - T.footR * Math.cos(th); if (Math.abs(b.x - px) > 0.03 || Math.abs(b.y - py) > 0.045) continue; for (const z of q.r.zs) { const dz = b.z - z - q.n.position.z; if (Math.abs(dz) > 0.028) continue; const s = Math.sign(b.x - px) || 1, v = clamp(Math.abs(q.w || 0) * T.footR, 0, 1.6); b.x = px + s * 0.0305; b.vx = s * 0.15 + Math.max(0.2, v) * (Math.sign(q.w || 1)); if (v > 0.5) { b.vy = Math.max(b.vy, 0.7 + v * 0.75); b.vz += dz * 14; snd.hit('foot', v * 2.4, V(b.x, b.y, b.z)); } break; } }
+    for (const o of this.L) { if (o.i <= b.i || !o.on) continue; const dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, D = Math.hypot(dx, dy, dz); if (D > 2 * r || D < 1e-5) continue; const nx = dx / D, ny = dy / D, nz = dz / D, e = (2 * r - D) / 2, v = (o.vx - b.vx) * nx + (o.vy - b.vy) * ny + (o.vz - b.vz) * nz; b.x -= nx * e; b.y -= ny * e; b.z -= nz * e; o.x += nx * e; o.y += ny * e; o.z += nz * e; if (v < 0) { const J = -0.8 * v; b.vx -= J * nx; b.vy -= J * ny; b.vz -= J * nz; o.vx += J * nx; o.vy += J * ny; o.vz += J * nz; } }
+  },
+  montrer(b, dt) { b.m.position.set(b.x, b.y, b.z); const v = Math.hypot(b.vx, b.vz); if (v > 0.01) { const a = this._r || (this._r = new BABYLON.Vector3()), q = this._q || (this._q = new BABYLON.Quaternion()); a.set(b.vz / v, 0, -b.vx / v); BABYLON.Quaternion.RotationAxisToRef(a, v / T.ballR * dt, q); q.multiplyToRef(b.m.rotationQuaternion, b.m.rotationQuaternion); } },
+  ranger() { for (const b of this.L) { table.sg.removeShadowCaster(b.m); b.m.dispose(); } this.L = []; },
+});
+
 const quip = me => { if (net.on && !eq()) return ''; const k = eq() ? paire().b[Math.random() < 0.5 ? 0 : 1] : adv(), q = QUIPS[k]; if (!q || Math.random() < 0.3) return ''; const l = q[me ? 1 : 0]; return `${nomDe(k)} : « ${l[Math.floor(Math.random() * l.length)]} »`; };
 function V(x, y, z) { return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(x, y, z), table.top.getWorldMatrix()); }
 
@@ -2803,7 +2869,7 @@ function flatUpdate(dt) {
 // le joueur suit le doigt : même distance à l'écran que sur la table
 const metres = () => { const d = BABYLON.Vector3.Distance(cam.position, new BABYLON.Vector3(0, FIELD_H, 0)); return 2 * Math.tan(cam.fov / 2) * d / innerHeight * (innerWidth < innerHeight ? 1.15 : 1.5); };
 canvas.addEventListener('pointerdown', e => {
-  if (state !== 'jeu' || xrOn) return; if (replay.on && replay.shown) { replay.stop(true); return; }
+  if (state !== 'jeu' || xrOn) return; if (FINALE.on) return FINALE.passer(); if (replay.on && replay.shown) { replay.stop(true); return; }
   if (flat.id !== null && flat.id !== e.pointerId) { tirer(); return; } // second doigt : tir
   flat.id = e.pointerId; flat.x = e.clientX; flat.y = e.clientY; flat.down = e.timeStamp; flat.far = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
 });
@@ -2877,7 +2943,7 @@ function update(now) {
   else if (state === 'placement' || state === 'menu') { const on = sim.ball.on; sim.ball.on = false; sim.step(dt); sim.ball.on = on; }
 
   // sons et vibrations
-  const quiet = state === 'accueil', b = sim.ball;
+  const quiet = state === 'accueil' || FINALE.on, b = sim.ball;
   for (const e of sim.events) {
     if (!quiet) snd.hit(e.k, e.v, V(e.x, e.y, e.z));
     if (!quiet && !xrOn && e.rod >= 0 && sim.rods[e.rod].held && sim.rods[e.rod].team === 0 && aMoi(sim.rods[e.rod]) && e.k === 'foot' && e.v > 0.8) vibre(Math.min(22, 6 + e.v * 3));
@@ -2897,6 +2963,7 @@ function update(now) {
     if (xrOn) { if (replay.shown) for (const h of hands) h.halo.isVisible = false; if (replay.shown && hands.some(h => h.ok && h.aDown)) replay.stop(true); }
     if (replay.on) replay.update(dt);
   }
+  FINALE.maj(dt);
   table.setScore(match.score, 1 - Math.exp(-dt * 7));
   if (xrOn) {
     board.m.isVisible = state === 'jeu'; board.m.scaling.setAll(atelier.on ? 1.5 : 1); { const x = net.on ? -0.66 : 0; board.m.position.x = x; board.m.rotation.y = -x * 0.62; } board.m.position.y += ((atelier.on ? 1.34 : 1.26) - board.m.position.y) * (1 - Math.exp(-dt * 8)); if (msg && performance.now() > msg.until) boardDirty = true;
@@ -2911,6 +2978,7 @@ function update(now) {
       const h = matchMedia('(pointer:coarse)').matches ? (port ? (LANGUE==="en"?"Slide to move your players. Tap the screen to shoot, or swipe up to set the power.":LANGUE==="es"?"Desliza para mover a tus jugadores. Toca la pantalla para tirar, o desliza hacia arriba para dosificar.":LANGUE==="eo"?"Glitigu por movi viajn ludantojn. Tuŝu la ekranon por pafi, aŭ ŝovu supren por doziri.":'Glisse pour bouger tes joueurs. Tape l’écran pour tirer, ou glisse vers le haut pour doser.') : (LANGUE==="en"?"Slide to move your players. Tap the screen to shoot, or swipe right to set the power.":LANGUE==="es"?"Desliza para mover a tus jugadores. Toca la pantalla para tirar, o desliza hacia la derecha para dosificar.":LANGUE==="eo"?"Glitigu por movi viajn ludantojn. Tuŝu la ekranon por pafi, aŭ ŝovu dekstren por doziri.":'Glisse pour bouger tes joueurs. Tape l’écran pour tirer, ou glisse vers la droite pour doser.')) : (port ? (LANGUE==="en"?"Move the mouse to move your players. Click or space bar to shoot.":LANGUE==="es"?"Desliza el ratón para mover a tus jugadores. Clic o barra espaciadora para tirar.":LANGUE==="eo"?"Movu la muson por movi viajn ludantojn. Klaku aŭ premu la spacoklavon por pafi.":'Glisse la souris pour bouger tes joueurs. Clic ou barre d’espace pour tirer.') : (LANGUE==="en"?"Move the mouse, or use the up and down arrows. Click or space bar to shoot.":LANGUE==="es"?"Desliza el ratón, o flechas arriba y abajo, para mover. Clic o barra espaciadora para tirar.":LANGUE==="eo"?"Movu la muson, aŭ uzu la sagojn supren kaj malsupren. Klaku aŭ premu spacoklavon por pafi.":'Glisse la souris, ou flèches haut et bas, pour bouger. Clic ou barre d’espace pour tirer.')); if ($('aide').textContent !== h) $('aide').textContent = h;
     }
     else { const a = 0.75 + Math.sin(demoT * 0.11) * 0.5, d = port ? 2.9 : 2.0; cam.position.set(Math.sin(a) * d, FIELD_H + d * 0.55, Math.cos(a) * d); const side = port ? 0 : 0.45; cam.setTarget(new BABYLON.Vector3(-Math.cos(a) * side, FIELD_H - (port ? 0.62 : 0.12), Math.sin(a) * side)); }
+    if (FINALE.on) FINALE.camera(cam, dt);
     const sc = match.score.join('-'); if (sc !== shownScore) { shownScore = sc; $('pj').textContent = match.score[0]; $('pb').textContent = match.score[1]; }
   }
   if (snd.ctx) { const c = scene.activeCamera, f = c.getForwardRay(1).direction; snd.listener(c.globalPosition, f, BABYLON.Vector3.UpReadOnly); }

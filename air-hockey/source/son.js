@@ -15,5 +15,5 @@ class SonHockey extends Sound {
     else { this.tone(p, 190, 0.12, 0.35, 'triangle', 110); }
     setTimeout(() => p.disconnect(), 700);
   }
-  souffle(on, pos) { if (!this.air) return; this.put(this.airP, pos); this.air.gain.setTargetAtTime(this.on && on ? 0.045 : 0, this.ctx.currentTime, on ? 0.6 : 0.35); }
+  souffle(on, pos, k = 1) { if (!this.air) return; this.put(this.airP, pos); this.air.gain.setTargetAtTime(this.on && on ? 0.045 * k : 0, this.ctx.currentTime, on ? 0.6 : 0.35); }
 }

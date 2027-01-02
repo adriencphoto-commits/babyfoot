@@ -74,20 +74,21 @@ const ralenti = {
   }
 };
 match.on = (e, team, how) => { announce(e, team, how); if (net.on) net.relay(e, team, how); };
+const conclure = () => { if (state !== 'jeu') return; if (over === null) return toMenu(); FINALE.jouer(over === 0, toMenu); };
 function announce(e, team, how) {
   if (state === 'accueil') { if (e === 'over') match.start(); return; }
   const me = team === 0, c = me ? COL.mint : COL.rose; if (e === 'start') Verdict.raz(); else Verdict.suivre(match.score[0], match.score[1]);
   if (e === 'goal') {
     const v = sim.touch.vite * 3.6 || 0, sien = how & 2; if (!sien) carnet.vite[team] = Math.max(carnet.vite[team], v); if (how & 1) carnet.bande[team]++;
     amb.salle(me ? 'but' : 'contre'); snd.chute(V(0, 0, me ? -T.L / 2 : T.L / 2)); say(me ? 'But !' : 'But de ' + foe(), sien ? 'contre son camp' : how & 1 ? 'par la bande' : quip(me), 1.7, c); if (me) { pulseAll(0.6, 120); vibre([30, 40, 60]); }
-    if (!net.on) { const f = ralenti.couper(team); if (f) carnet.film = f; if (cfg.replay && f) ralenti.jouer(f, 0.75, () => { match.t = Math.min(match.t, 0.95); tais(); if (match.state === 'over') toMenu(); }); }
+    if (!net.on) { const f = ralenti.couper(team); if (f) carnet.film = f; if (cfg.replay && f) ralenti.jouer(f, 0.75, () => { match.t = Math.min(match.t, 0.95); tais(); if (match.state === 'over') conclure(); }); }
   }
   else if (e === 'start') { carnet.zero(); ralenti.couperCourt(); }
   else if (e === 'sept') say('Sept secondes', me ? 'le palet est pour toi' : 'le palet passe à ' + foe(), 1.5, c);
   else if (e === 'dead') say('On remet au centre', '', 0.8);
   else if (e === 'pose') { say(me ? 'À toi d’engager' : foe() + ' engage', '', 1.0, c); snd.hit('pose', 1, V(sim.wait.x, 0, sim.wait.z)); if (me) pulseAll(0.2, 20); }
   else if (e === 'serve') { ralenti.img.length = 0; snd.tick(true); pulseAll(0.3, 25); }
-  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
+  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(conclure, 1700); }
   boardDirty = true;
 }
 const enMatch = () => over === null && !atelier.on && match.state !== 'idle' && match.state !== 'over';
@@ -239,7 +240,7 @@ function pointPanel() {
 const flat = { id: null, x: 0, z: 0.58, doigt: false, bouge: false };
 const surTable = e => { const r = scene.createPickingRay(e.clientX, e.clientY, BABYLON.Matrix.Identity(), cam), t = (FIELD_H + 0.02 - r.origin.y) / r.direction.y; return t > 0 ? { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t } : null; };
 const suivreDoigt = e => { const p = surTable(e); if (!p) return; flat.x = clamp(p.x, -T.W / 2, T.W / 2); flat.z = clamp(p.z - (e.pointerType === 'touch' ? 0.075 : 0), 0, T.L / 2); flat.bouge = true; }; // au doigt, le poussoir est un peu devant pour rester visible
-canvas.addEventListener('pointerdown', e => { if (xrOn || state !== 'jeu') return; if (ralenti.on && ralenti.vu) return ralenti.finir(); if (flat.id !== null) return; flat.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } suivreDoigt(e); });
+canvas.addEventListener('pointerdown', e => { if (xrOn || state !== 'jeu') return; if (FINALE.on) return FINALE.passer(); if (ralenti.on && ralenti.vu) return ralenti.finir(); if (flat.id !== null) return; flat.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } suivreDoigt(e); });
 canvas.addEventListener('pointermove', e => { if (xrOn || state !== 'jeu') return; if (e.pointerType === 'mouse' || e.pointerId === flat.id) suivreDoigt(e); });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId === flat.id) flat.id = null; });
 addEventListener('keydown', e => { if (e.key === 'Escape') pause(); else if (e.key === ' ' && state === 'jeu' && ralenti.on && ralenti.vu) { e.preventDefault(); ralenti.finir(); } });
@@ -296,16 +297,17 @@ function update(now) {
   else if (state === 'jeu') { bot.update(dt); sim.step(dt, h => match.update(h)); if (match.state === 'play' || sim.puck.on) ralenti.noter(); }
   else fige(dt);
 
-  const quiet = state === 'accueil' || !!film, p = sim.puck;
+  const quiet = state === 'accueil' || !!film || FINALE.on, p = sim.puck;
   let coup = 0; for (const e of sim.events) { if (quiet) break; if (e.k !== 'but') snd.hit(e.k, e.v, V(e.x, 0, e.z)); if (e.k === 'frappe' && e.team === 0) coup = Math.max(coup, e.v); } sim.events.length = 0; if (coup) choc(coup, now);
-  if (snd.ctx) { snd.frame(quiet || !p.on || state !== 'jeu' ? 0 : Math.hypot(p.vx, p.vz) * 0.42, true, V(p.x, 0, p.z), 0, V(0, 0, 0)); snd.souffle(state === 'jeu', V(0, -0.2, 0)); }
+  if (snd.ctx) { snd.frame(quiet || !p.on || state !== 'jeu' ? 0 : Math.hypot(p.vx, p.vz) * 0.42, true, V(p.x, 0, p.z), 0, V(0, 0, 0)); snd.souffle(state === 'jeu', V(0, -0.2, 0), FINALE.on ? FINALE.air : 1); }
   amb.frame(dt, cfg.ambiance && cfg.sound && (xrOn || state === 'jeu' || state === 'menu' && !!snd.ctx));
-  table.sync(film); table.setScore(match.score, 1 - Math.exp(-dt * 7)); avatar.update(net, dt, xrOn || innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
+  table.sync(film); FINALE.maj(dt); table.setScore(match.score, 1 - Math.exp(-dt * 7)); avatar.update(net, dt, xrOn || innerWidth > innerHeight); if (net.on) avatar.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt);
   if (msg && now > msg.until) boardDirty = true;
   if (xrOn) { board.m.isVisible = state === 'jeu'; board.m.scaling.setAll(atelier.on ? 1.8 : 1.35); if (net.on) board.m.position.set(-0.80, 1.22, -0.55); else board.m.position.set(0, atelier.on ? 1.36 : 1.24, -1.02); board.m.rotation.y = net.on ? 0.5 : 0; if (boardDirty && board.m.isVisible) { boardDirty = false; drawBoard(); } }
   else {
-    if (state === 'jeu') { cadrer(); const t = matchMedia('(pointer:coarse)').matches ? 'Glisse le doigt, le poussoir rouge le suit.' : 'Bouge la souris, le poussoir rouge la suit.', q = blue() ? t.replace('rouge', 'bleu') : t; if ($('aide').textContent !== q) $('aide').textContent = q; }
+    if (state === 'jeu') { if (FINALE.on) cam.vue = ''; else cadrer(); const t = matchMedia('(pointer:coarse)').matches ? 'Glisse le doigt, le poussoir rouge le suit.' : 'Bouge la souris, le poussoir rouge la suit.', q = blue() ? t.replace('rouge', 'bleu') : t; if ($('aide').textContent !== q) $('aide').textContent = q; }
     else { demoT += dt; cam.vue = ''; const port = innerWidth < innerHeight, a = 0.62 + Math.sin(demoT * 0.11) * 0.42, d = port ? 3.3 : 2.3, s = port ? 0 : 0.62; cam.position.set(Math.sin(a) * d, FIELD_H + d * 0.62, Math.cos(a) * d); cam.setTarget(new BABYLON.Vector3(-Math.cos(a) * s, FIELD_H - (port ? 0.72 : 0.08), Math.sin(a) * s)); }
+    if (FINALE.on) FINALE.camera(cam, dt);
     const sc = match.score.join('-'); if (sc !== shownScore) { shownScore = sc; $('pj').textContent = match.score[0]; $('pb').textContent = match.score[1]; }
   }
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, BABYLON.Vector3.UpReadOnly); }

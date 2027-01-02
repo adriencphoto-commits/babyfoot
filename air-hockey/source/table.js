@@ -130,5 +130,5 @@ function buildTable(scene, sim) {
   const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = on; } };
   const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sg.getShadowMap().refreshRate = q ? 2 : 1; sun.shadowEnabled = q < 2; };
   const redessiner = () => { dessin(plTex.getContext(), 1024, 256); plTex.update(); const t = plateauTex(scene), a = mPlateau.albedoTexture; mPlateau.albedoTexture = t; tourner(); a.dispose(); };
-  return { root, top, mal, pk, floor, setScore, sync, freeze, quality, swapTeams, redessiner };
+  return { root, top, sg, mal, pk, floor, setScore, sync, freeze, quality, swapTeams, redessiner };
 }
