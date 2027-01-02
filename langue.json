@@ -604,7 +604,23 @@
   "{0} à {1}": "{0} a {1}",
   " et ": " y ",
   "Contrôle": "Control",
-  "Non": "No"
+  "Non": "No",
+  "Solo": "Solo",
+  "À plusieurs": "En grupo",
+  "Mode": "Modo",
+  "Réglage fin de vitesse": "Ajuste fino de velocidad",
+  "Réglage fin du poignet": "Ajuste fino de muñeca",
+  "Simple": "Sencillo",
+  "Gamelle": "Gol que sale",
+  "Pissette": "Gol de rebote",
+  "Café": "Bar",
+  "Bot": "Bot",
+  "Normal": "Normal",
+  "Gamelles": "Goles que salen",
+  "Vise le curseur et maintiens la gâchette pour le régler.": "Apunta al cursor y mantén el gatillo para ajustarlo.",
+  ", en ": ", en ",
+  "2 contre 2": "2 contra 2",
+  "Auto": "Auto"
  },
  "extraits": [
   [

@@ -408,7 +408,12 @@
   " engage": " saca",
   "vif": "rápido",
   "{0} à {1}": "{0} a {1}",
-  "Non": "No"
+  "Non": "No",
+  "Solo": "Solo",
+  "À plusieurs": "En grupo",
+  "Mode": "Modo",
+  "Libre": "Libre",
+  "Auto": "Auto"
  },
  "extraits": [
   [
