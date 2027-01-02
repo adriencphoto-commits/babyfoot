@@ -87,7 +87,7 @@ function announce(e, team, how) {
   else if (e === 'dead') say('On remet au centre', '', 0.8);
   else if (e === 'pose') { say(me ? 'À toi d’engager' : foe() + ' engage', '', 1.0, c); snd.hit('pose', 1, V(sim.wait.x, 0, sim.wait.z)); if (me) pulseAll(0.2, 20); }
   else if (e === 'serve') { ralenti.img.length = 0; snd.tick(true); pulseAll(0.3, 25); }
-  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); setTimeout(() => Fete.lancer({ jeu: 'hockey', gagne: me, son: cfg.sound, xr: xrOn, scene, devant: 0.7, taille: 0.28 }), 350); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
+  else if (e === 'over') { over = team; snd.jingle(me); Verdict.rendre({ d: me ? 0 : 1, moi: match.score[0], lui: match.score[1], style: cfg.style, sansDit: net.on, nom: nomDe(cfg.style) }); setTimeout(() => amb.verdict(me), 500); const id = net.on ? net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[team]++; if (!ralenti.on) setTimeout(toMenu, 1700); }
   boardDirty = true;
 }
 const enMatch = () => over === null && !atelier.on && match.state !== 'idle' && match.state !== 'over';
