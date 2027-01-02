@@ -36,6 +36,9 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;color:var(--doux);fo
 /* un choix fait : contour laiton et coche. Le crème est réservé au bouton qui lance. */
 fieldset>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}
 fieldset button{padding:6px 2px;font-size:15.5px}
+.reglage-fin{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;margin-top:8px;color:var(--doux);font-size:15px}
+.reglage-fin output{color:var(--laiton);font-weight:600;font-variant-numeric:tabular-nums}
+.reglage-fin input{grid-column:1/-1;width:100%;margin:0;min-height:32px;accent-color:var(--laiton);cursor:pointer;touch-action:pan-y}
 .cartes{display:grid;grid-template-columns:1fr 1fr;gap:9px}fieldset>.cartes.une{grid-auto-flow:row;grid-template-columns:1fr}
 .cartes button{text-align:left;padding:10px 12px;line-height:1.2}.cartes b{display:block;font:400 21px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}.cartes span{color:var(--doux);font-size:15px}
 [aria-pressed]{position:relative}#menu [aria-pressed=true]{border-color:var(--laiton);box-shadow:inset 0 0 0 1px var(--laiton);background:rgba(242,199,92,.14);font-weight:600}#menu [aria-pressed=true] span{font-weight:400}
@@ -206,6 +209,15 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // vitesse de balle : au-delà de w0 (rad/s) la frappe est adoucie d'un facteur k, et le tapis freine un peu
 const ALLURE = { posee: { w0: 12, k: 0.28, frein: 0.55 }, normale: { w0: 14, k: 0.45, frein: 0.32 }, vive: { w0: 1e3, k: 1, frein: 0 } };
+// Le curseur conserve les trois profils historiques aux crans 0, 50 et 100.
+const allureCran = v => v === 'posee' ? 0 : v === 'normale' ? 50 : v === 'vive' ? 100 : v;
+const allureValeur = n => n === 0 ? 'posee' : n === 50 ? 'normale' : n === 100 ? 'vive' : n;
+const ALLURES = ['normale', 'posee', 'vive', ...Array.from({ length: 99 }, (_, i) => i + 1).filter(n => n !== 50)];
+for (const n of ALLURES) if (typeof n === 'number') {
+  const a = n < 50 ? ALLURE.posee : ALLURE.normale, b = n < 50 ? ALLURE.normale : { w0: 14, k: 1, frein: 0 }, t = (n % 50) / 50;
+  ALLURE[n] = Object.fromEntries(['w0', 'k', 'frein'].map(k => [k, a[k] + (b[k] - a[k]) * t]));
+}
+const GAINS = Array.from({ length: 41 }, (_, i) => (10 + i) / 20);
 const CHUTE = { y0: -0.118, slope: 0.28, end: T.L / 2 - 0.085 }; // goulotte : pente vers le centre de la table
 
 const FAIT = { demi: 1, aile: 2, reprise: 4, roulette: 8, gardien: 16, direct: 32 }; // façon dont un joueur a touché la balle, pour les règles
@@ -528,7 +540,7 @@ class Sim {
    RÈGLES : durée, engagement au centre, gamelle et usages de café.
    ============================================================ */
 // réglages possibles, la première valeur est celle d'origine
-const REGLES = { target: [10, 7, 5, 'balles'], ecart: ['non', 'oui'], demi: ['double', 'simple', 'interdit', 'suspens'], engage: ['oui', 'non'], gamelle: ['moins', 'plus', 'rien'], pissette: ['oui', 'non'], reprise: ['oui', 'non'], roulette: ['oui', 'non'], gardien: ['simple', 'double'], allure: ['normale', 'posee', 'vive'] };
+const REGLES = { target: [10, 7, 5, 'balles'], ecart: ['non', 'oui'], demi: ['double', 'simple', 'interdit', 'suspens'], engage: ['oui', 'non'], gamelle: ['moins', 'plus', 'rien'], pissette: ['oui', 'non'], reprise: ['oui', 'non'], roulette: ['oui', 'non'], gardien: ['simple', 'double'], allure: ALLURES };
 class Match {
   constructor(sim, opt = {}) {
     this.sim = sim;
@@ -1500,7 +1512,7 @@ class Replay {
    Chacun tient deux barres, et l'hôte fait jouer les deux bots d'en face.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612292245' || 1, KEEP = 180000;
+const VERSION = +'202701020001' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-babyfoot-v1-', PK = 66;
 const PLACE = i => i < 4 ? 15 + i * 2 : 59 + (i - 4) * 2; // rang d'une barre dans le paquet
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
@@ -1676,7 +1688,7 @@ class Net {
     else if (this.host) {
       if (m.k === 'accord') { this.accord = String(m.v); this.onChange(); }
       if ((m.k === 'but' || m.k === 'gamelle') && M.state === 'play') { if (m.k === 'but') { if (S.ball.on) S.drop(); S.ball.on = false; } { const t = this.equipe && m.team === 1 ? 1 : 0; m.k === 'but' ? M.score1(t, num(m.demi, 0, 63) | 0) : M.gamelle1(t); } }
-    } else if (m.k === 'regles') { for (const k in REGLES) if (m.o && REGLES[k].includes(m.o[k])) M.opt[k] = m.o[k]; this.com = Object.fromEntries(AIDES.map(k => [k, m.o && OPTIONS.find(o => o.k === k).v.some(v => v[0] === m.o[k]) ? m.o[k] : cfg[k]])); this.onEvent('regles'); }
+    } else if (m.k === 'regles') { for (const k in REGLES) if (m.o && REGLES[k].includes(m.o[k])) M.opt[k] = m.o[k]; this.com = Object.fromEntries(AIDES.map(k => [k, m.o && valideOption(OPTIONS.find(o => o.k === k), m.o[k]) ? m.o[k] : cfg[k]])); this.onEvent('regles'); }
     else if (m.k === 'service') {
       M.state = 'play'; M.inGoal = null; S.fresh(); this.waitFoe = false; this.epoch = num(m.e, 0, 1e9); this.owner = false; this.lost = -9; this.hist.length = 0;
       const g = this.sg; S.setBall(g * num(m.x, -0.6, 0.6), 0.06, g * num(m.z, -0.3, 0.3), g * num(m.vx, -1, 1), 0, g * num(m.vz, -1, 1)); M.on('serve');
@@ -2035,6 +2047,13 @@ const OPTIONS = [ // valeur, nom, ce que ça change
   { k: 'replay', label: (EN_ESPAGNOL?"Repetición de los goles":'Ralenti des buts'), v: OUI((EN_ESPAGNOL?"Cada gol se repite a cámara lenta.":'Chaque but est rejoué au ralenti.')) },
   { k: 'gfx', label: (EN_ESPAGNOL?"Calidad de imagen":'Qualité d’image'), v: [['auto', 'Auto', (EN_ESPAGNOL?"El juego se adapta a tu aparato.":'Le jeu s’adapte à ton appareil.')], ['fluide', (EN_ESPAGNOL?"Fluida":'Fluide'), (EN_ESPAGNOL?"Menos detalles, más fluidez.":'Moins de détails, plus fluide.')], ['beau', (EN_ESPAGNOL?"Bonita":'Belle'), (EN_ESPAGNOL?"Todos los detalles, para un aparato rápido.":'Tous les détails, pour un appareil rapide.')]] },
 ];
+const valideOption = (o, v) => o.k === 'allure' ? ALLURES.includes(v) : o.k === 'gain' ? GAINS.includes(v) : o.v.some(q => q[0] === v);
+const finOpt = k => k === 'allure' || k === 'gain';
+const libFin = k => k === 'allure' ? (EN_ESPAGNOL?"Ajuste fino de velocidad":'Réglage fin de vitesse') : (EN_ESPAGNOL?"Ajuste fino del giro":'Réglage fin du poignet');
+const valeurFin = (k, v) => k === 'allure' ? allureCran(v) : v;
+const nomFin = (k, v) => k === 'allure' ? allureCran(v) + ' / 100' : '×' + Number(v).toLocaleString(EN_ESPAGNOL ? 'es' : 'fr', { maximumFractionDigits: 2 });
+const limiteFin = k => k === 'allure' ? [0, 100, 1] : [0.5, 2.5, 0.05];
+const depuisFin = (k, n) => k === 'allure' ? allureValeur(Math.round(clamp(n, 0, 100))) : Math.round(clamp(n, 0.5, 2.5) * 20) / 20;
 const GROUPES = [[(EN_ESPAGNOL?"Juego":'Jeu'), ['assist', 'allure', 'gain', 'hold']], [(EN_ESPAGNOL?"Sonido":'Son'), ['sound', 'ambiance', 'ecoute']], [(EN_ESPAGNOL?"Imagen":'Image'), ['replay', 'gfx']]];
 const AIDES = ['assist', 'gain']; // aides de jeu : à deux, les mêmes pour les deux joueurs, comme les règles
 const FORMULES = [[false, (EN_ESPAGNOL?"Uno contra otro":'L’un contre l’autre'), (EN_ESPAGNOL?"cada uno en su lado":'chacun son côté')], [true, (EN_ESPAGNOL?"Juntos":'Ensemble'), (EN_ESPAGNOL?"2 contra 2 bots":'à 2 contre 2 bots')]];
@@ -2058,7 +2077,7 @@ const JEUX = { // règles toutes prêtes
 };
 const jeuDe = k => ({ ...Object.fromEntries(Object.entries(REGLES).map(([q, v]) => [q, v[0]])), ...JEUX[k][1] });
 const cfg = { level: 1, style: 'neutre', assist: 0.5, gain: 1.5, hold: 'tenir', ...jeuDe('base'), replay: true, gfx: 'auto', sound: true, ecoute: true, ambiance: true, equipe: false, paire: 'mado' };
-try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of [...OPTIONS, ...LOIS]) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; cfg.equipe = !!s.equipe; if (s.paire in PAIRES) cfg.paire = s.paire; } catch (e) { }
+try { const s = JSON.parse(localStorage.getItem('babyfoot-ar') || '{}'); for (const o of [...OPTIONS, ...LOIS]) if (valideOption(o, s[o.k])) cfg[o.k] = s[o.k]; cfg.equipe = !!s.equipe; if (s.paire in PAIRES) cfg.paire = s.paire; } catch (e) { }
 
 const $ = id => document.getElementById(id);
 const canvas = $('vue');
@@ -2103,7 +2122,7 @@ const cleTable = () => JSON.stringify(Object.values(valeurs()));
 const accepte = () => !invite() || net.donne === cleTable();
 const nomJeu = o => { const k = Object.keys(JEUX).find(k => { const j = jeuDe(k); return LOIS.every(l => l.k === 'target' || o[l.k] === j[l.k]); }); return k ? JEUX[k][0] : (EN_ESPAGNOL?"A medida":'Sur mesure'); };
 function fiche(court) { // [nom, valeur, remarque, page où l'hôte le change]
-  const V = valeurs(), A = net.acc, moi = invite(), nom = (o, x) => (o.v.find(v => v[0] === x) || [0, ''])[1], L = [];
+  const V = valeurs(), A = net.acc, moi = invite(), nom = (o, x) => (o.v.find(v => v[0] === x) || [0, finOpt(o.k) ? nomFin(o.k, x) : ''])[1], L = [];
   const note = (k, f) => A && A[k] !== V[k] ? (EN_ESPAGNOL?"antes: ":'avant : ') + f(A[k]) : moi && !A && cfg[k] !== V[k] ? (EN_ESPAGNOL?"tú: ":'toi : ') + f(cfg[k]) : '';
   for (const k of ['assist', 'allure', 'gain']) { const o = OPTIONS.find(o => o.k === k); L.push([o.label, nom(o, V[k]), note(k, x => nom(o, x)), 'reglages']); }
   const but = LOIS[0], reste = LOIS.slice(1).filter(o => o.k !== 'allure'), ref = A || (moi ? cfg : V), autres = reste.filter(o => ref[o.k] !== V[o.k]); L.push([but.label, nom(but, V.target), note('target', x => nom(but, x)), 'regles']);
@@ -2475,11 +2494,21 @@ function drawMenu() {
   const titre = (t, retour) => { text(g, t, M, 98, 72, 400, EMAIL.creme, 'left', AFFICHE); if (retour) button(P, P.pw - M - 200, 60, 200, 74, (EN_ESPAGNOL?"Volver":'Retour'), false, retour); };
   const aide = (defaut, y) => { const h = P.btn.find(b => b.d && hands.some(o => o.hot && o.hot.id === b.id)); wrap(g, (h ? h.d : defaut).replace(/^./, c => c.toUpperCase()), M, y, W, 32, 40, h ? COL.mint : EMAIL.doux); }; // ce que fait le choix visé
   const ligne = (nom, v, on, fn, y, h, x0 = 400, dd = q => q[2]) => { text(g, nom, M, y + h / 2, 32, 400, EMAIL.creme); const n = v.length, bw = (P.pw - M - x0 - (n - 1) * 12) / n; v.forEach((q, i) => button(P, x0 + i * (bw + 12), y, bw, h, q[1], on(q[0]), () => fn(q[0]), false, '', dd(q))); };
+  const curseur = (o, y, h) => {
+    const k = o.k, [min, max] = limiteFin(k), v = cfg[k], x = 420, w = P.pw - M - x - 20, cy = y + h / 2, id = 'fin-' + k;
+    text(g, nomFin(k, v), M, cy, 32, 600, COL.mint);
+    rr(g, x, cy - 5, w, 10, 5); g.fillStyle = EMAIL.filet; g.fill();
+    const px = x + w * (valeurFin(k, v) - min) / (max - min);
+    g.strokeStyle = COL.mint; g.lineWidth = 9; g.beginPath(); g.moveTo(x, cy); g.lineTo(px, cy); g.stroke();
+    for (const q of o.v) { const xx = x + w * (valeurFin(k, q[0]) - min) / (max - min); g.fillStyle = EMAIL.creme; g.fillRect(xx - 2, cy - 12, 4, 24); }
+    g.beginPath(); g.arc(px, cy, 18, 0, 7); g.fillStyle = hands.some(a => a.hot?.id === id) ? EMAIL.creme : COL.mint; g.fill();
+    P.btn.push({ id, x: x - 20, y, w: w + 40, h, slider: true, d: (EN_ESPAGNOL?"Apunta al cursor y mantén el gatillo para ajustarlo.":'Vise le curseur et maintiens la gâchette pour le régler.'), fn: p => { const nv = depuisFin(k, min + (max - min) * clamp((p - x) / w, 0, 1)); if (nv !== cfg[k]) setOpt(k, nv); } });
+  };
   const action = (t, fn) => button(P, M, 684, W, 108, t, false, fn, true);
   const barre = () => { const ouvre = p => () => { depuis = page; vers(p); }, L = [...(net.on ? [[voix.mic ? (EN_ESPAGNOL?"Cerrar el micro":'Couper le micro') : (EN_ESPAGNOL?"Abrir el micro":'Ouvrir le micro'), () => voix.toggle()]] : []), [(EN_ESPAGNOL?"Ajustes":'Réglages'), ouvre('reglages')], [(EN_ESPAGNOL?"Reglas del juego":'Règles du jeu'), ouvre('regles')], [(EN_ESPAGNOL?"Mover la mesa":'Déplacer la table'), () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], [(EN_ESPAGNOL?"Salir de la RA":'Quitter l’AR'), () => xr.baseExperience.exitXRAsync()]], w = (W - (L.length - 1) * 12) / L.length; L.forEach(([t, f], i) => button(P, M + i * (w + 12), 846, w, 68, t, false, f)); };
   const fini = () => P.t.update();
   if (page === 'reglages') {
-    titre((EN_ESPAGNOL?"Ajustes":'Réglages'), () => vers(depuis)); const l = options().filter(o => o.k !== 'level' && o.k !== 'style'), h = Math.min(78, 660 / l.length); l.forEach((o, i) => ligne(o.label, o.v, v => cfg[o.k] === v, v => setOpt(o.k, v), 166 + i * h, h - 16));
+    titre((EN_ESPAGNOL?"Ajustes":'Réglages'), () => vers(depuis)); const l = options().filter(o => o.k !== 'level' && o.k !== 'style'), h = Math.min(78, 660 / (l.length + l.filter(o => finOpt(o.k)).length)); let y = 166; l.forEach(o => { ligne(o.label, o.v, v => cfg[o.k] === v, v => setOpt(o.k, v), y, h - 12); y += h; if (finOpt(o.k)) { curseur(o, y - 4, h - 8); y += h; } });
     aide(net.on && fige() ? (EN_ESPAGNOL?`Control de la bola, velocidad y giro están ${invite() ? "fijados por tu amigo" : "fijados hasta el final del partido"}.`:`Contrôle de balle, vitesse et rotation sont ${invite() ? (EN_ESPAGNOL?"fijados por tu amigo":'fixés par ton ami') : (EN_ESPAGNOL?"fijados hasta el final del partido":'fixés jusqu’à la fin du match')}.`) : (EN_ESPAGNOL?"Apunta a una opción para saber qué cambia.":'Vise un choix pour savoir ce qu’il change.'), 862); if (perf.fps) text(g, `${perf.fps} images/s${net.on ? (EN_ESPAGNOL?", retraso ":', délai ') + lag() + ' ms' : ''}`, P.pw - M - 224, 98, 26, 400, EMAIL.doux, 'right'); return fini();
   }
   if (page === 'regles') {
@@ -2706,14 +2735,18 @@ function pointPanel() {
       const t = -_o.z / _d.z;
       if (t > 0 && t < 5) {
         const x = (_o.x + _d.x * t) / panel.w, y = (_o.y + _d.y * t) / panel.h;
-        if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) { len = t; const px = (x + 0.5) * panel.pw, py = (0.5 - y) * panel.ph; h.hot = panel.btn.find(b => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) || null; }
+        if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) { len = t; const px = (x + 0.5) * panel.pw, py = (0.5 - y) * panel.ph; h.panelX = px; h.hot = panel.btn.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) || null; }
       }
       if (state === 'placement' && len === 0.35) { const v = vise(h); if (v) len = v.t; }
       h.ray.isVisible = true; rayon(h, len);
     } else h.ray.isVisible = false;
     if ((prev && prev.id) !== (h.hot && h.hot.id)) { changed = true; if (h.hot) pulse(h, 0.1, 6); }
   }
-  for (const h of hands) if (h.ok && h.hot && h.trDown) { const f = h.hot.fn; h.sqDown = h.trDown = false; pulse(h, 0.35, 14); snd.tick(false); f(); return; }
+  for (const h of hands) {
+    if (!h.ok || !h.tr) h.slider = null;
+    if (h.ok && h.hot && h.trDown) { const b = h.hot; h.slider = b.slider ? b.id : null; h.sqDown = h.trDown = false; pulse(h, 0.35, 14); snd.tick(false); b.fn(h.panelX); return; }
+    if (h.tr && h.hot?.slider && h.hot.id === h.slider) h.hot.fn(h.panelX);
+  }
   if (changed) panel.kind === 'menu' ? drawMenu() : panel.kind === 'placement' && drawPlacement();
 }
 
@@ -2964,8 +2997,12 @@ async function enterAR() {
 /* ---------- page 2D ---------- */
 const pastille = (id, on, nom, sub = '', no = '') => `<button type="button" id="${id}" aria-pressed="${on}"${no}>${sub ? `<b>${nom}</b><span>${sub}</span>` : nom}</button>`;
 const segm = (nom, id, v, on, no = '') => { const s = v.find(q => q[0] === on); return `<fieldset><legend>${nom}</legend><div>${v.map((q, i) => pastille(`${id}-${i}`, q === s, q[1], '', no)).join('')}</div>${s && s[2] ? `<p class="dit">${s[2]}</p>` : ''}</fieldset>`; };
+const curseurDom = o => {
+  const [min, max, step] = limiteFin(o.k), v = cfg[o.k], id = 'fin-' + o.k;
+  return `<label class="reglage-fin" for="${id}"><span>${libFin(o.k)}</span><output id="${id}-val" for="${id}">${nomFin(o.k, v)}</output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${valeurFin(o.k, v)}" aria-valuetext="${nomFin(o.k, v)}"></label>`;
+};
 const segment = o => o.v[0][0] === true // un oui ou non devient un interrupteur
-  ? `<button type="button" role="switch" class="inter" id="o-${o.k}" aria-checked="${cfg[o.k]}"><span><b>${o.label}</b><small>${o.v[0][2]}</small></span><i></i></button>` : segm(o.label, 'o-' + o.k, o.v, cfg[o.k]);
+  ? `<button type="button" role="switch" class="inter" id="o-${o.k}" aria-checked="${cfg[o.k]}"><span><b>${o.label}</b><small>${o.v[0][2]}</small></span><i></i></button>` : segm(o.label, 'o-' + o.k, o.v, cfg[o.k]) + (finOpt(o.k) ? curseurDom(o) : '');
 let loiOuverte = '', partieOuverte = false;
 const noteTable = () => net.on && fige() ? (EN_ESPAGNOL?`<p class="dit">Control de la bola, velocidad y giro de muñeca están ${invite() ? "fijados por tu amigo, los mismos para los dos" : "fijados hasta el final del partido"}.</p>`:`<p class="dit">Contrôle de balle, vitesse et rotation du poignet sont ${invite() ? (EN_ESPAGNOL?"fijados por tu amigo, los mismos para los dos":'fixés par ton ami, les mêmes pour vous deux') : (EN_ESPAGNOL?"fijados hasta el final del partido":'fixés jusqu’à la fin du match')}.</p>`) : '';
 function lois() { // des règles toutes prêtes, puis le détail, une règle à la fois
@@ -3009,7 +3046,14 @@ function drawDom() {
   $('habitues').innerHTML = opt('style').v.map((v, i) => pastille(`o-style-${i}`, cfg.style === v[0], v[1], v[2])).join('');
   $('o-solo').innerHTML = segment(opt('level')); { const l = options().filter(o => !o.xr && (arOk || !o.casque)); $('options').innerHTML = GROUPES.map(([n, ks]) => { const q = l.filter(o => ks.includes(o.k)); return q.length ? `<h2>${n}</h2>${q.map(segment).join('')}` : ''; }).join('') + noteTable(); for (const o of l) if (o.v[0][0] === true) $('o-' + o.k).onclick = () => { setOpt(o.k, !cfg[o.k]); $('o-' + o.k).focus({ preventScroll: true }); }; }
   $('regles').innerHTML = e === 'regles' ? lois() : ''; if (e === 'regles') { for (const o of LOIS) $('r-' + o.k).onclick = () => { loiOuverte = loiOuverte === o.k ? '' : o.k; drawDom(); $('r-' + o.k).focus({ preventScroll: true }); }; for (const k in JEUX) $('j-' + k).onclick = () => { setJeu(k); $('j-' + k).focus(); }; for (const o of LOIS) o.v.forEach((v, i) => { const id = `l-${o.k}-${i}`; if ($(id)) $(id).onclick = () => { setOpt(o.k, v[0]); $(id).focus({ preventScroll: true }); }; }); }
-  for (const o of OPTIONS) o.v.forEach((v, i) => { const id = `o-${o.k}-${i}`, b = $(id); if (b) b.onclick = () => { setOpt(o.k, v[0]); $(id).focus(); }; });
+  for (const o of OPTIONS) {
+    o.v.forEach((v, i) => { const id = `o-${o.k}-${i}`, b = $(id); if (b) b.onclick = () => { setOpt(o.k, v[0]); $(id).focus(); }; });
+    const id = 'fin-' + o.k, input = $(id);
+    if (input) {
+      input.oninput = () => { const v = depuisFin(o.k, Number(input.value)), nom = nomFin(o.k, v); $(id + '-val').textContent = nom; input.setAttribute('aria-valuetext', nom); o.v.forEach((q, i) => $('o-' + o.k + '-' + i).setAttribute('aria-pressed', q[0] === v)); };
+      input.onchange = () => { setOpt(o.k, depuisFin(o.k, Number(input.value))); $(id)?.focus({ preventScroll: true }); };
+    }
+  }
   duoDom(); formule(); tableau(); $('moi1').textContent = $('moi2').textContent = Moi();
   const jouer = e === 'atelier' || e === 'tournoi' || e === 'solo' || e === 'pause' || (e === 'duo' && net.on), reprise = menu && over === null && !deb; document.querySelector('.go').hidden = !jouer;
   $('ar').hidden = !arOk || TF; $('essai').textContent = TF ? (EN_ESPAGNOL?"Ver el cuadro":'Voir le tableau') : (() => { const t = tournoi.d && !tournoi.d.fini, a = arOk ? (EN_ESPAGNOL?" en esta pantalla":' sur cet écran') : ''; return e === 'tournoi' ? (t ? (EN_ESPAGNOL?`Jugar ${MANCHES[tournoi.d.tour]}${a}`:`Jouer ${MANCHES[tournoi.d.tour]}${a}`) : (EN_ESPAGNOL?`Empezar${a || " el torneo"}`:`Commencer${a || (EN_ESPAGNOL?" el torneo":' le tournoi')}`)) : e === 'atelier' ? (EN_ESPAGNOL?"Empezar":'Commencer') + a : fini ? (accepte() ? (EN_ESPAGNOL?"Revancha":'Revanche') : (EN_ESPAGNOL?"Me vale, revancha":'Ça me va, revanche')) + a : reprise ? (EN_ESPAGNOL?"Seguir":'Reprendre') + a : e === 'duo' ? (invite() ? (EN_ESPAGNOL?"Me vale, estoy listo":'Ça me va, je suis prêt') : (EN_ESPAGNOL?"Estoy listo":'Je suis prêt')) + (a && (EN_ESPAGNOL?", en esta pantalla":', sur cet écran')) : a ? (EN_ESPAGNOL?"Jugar":'Jouer') + a : (EN_ESPAGNOL?`Jugar contra ${nomDe(cfg.style)}`:`Jouer contre ${nomDe(cfg.style)}`); })(); $('ar').textContent = e === 'tournoi' ? (tournoi.d && !tournoi.d.fini ? (EN_ESPAGNOL?`Jugar ${MANCHES[tournoi.d.tour]} en RA`:`Jouer ${MANCHES[tournoi.d.tour]} en AR`) : (EN_ESPAGNOL?"Empezar en RA":'Commencer en AR')) : e === 'atelier' ? (EN_ESPAGNOL?"Empezar en RA":'Commencer en AR') : fini ? (EN_ESPAGNOL?"Revancha en RA":'Revanche en AR') : reprise ? (EN_ESPAGNOL?"Seguir en RA":'Reprendre en AR') : e === 'duo' && invite() ? (EN_ESPAGNOL?"Me vale, jugar en RA":'Ça me va, jouer en AR') : (EN_ESPAGNOL?"Jugar en RA":'Jouer en AR');
